@@ -295,7 +295,9 @@ check('the unapproved 0d relay is not directly configurable in OurFreeModel', ()
 })
 
 check('modelsEndpoint returns a declared listing URL or null', () => {
-  assert.equal(modelsEndpoint('nvidia_nim'), 'https://integrate.api.nvidia.com/v1/models')
+  // nvidia_nim declares no `modelsUrl` in the v3.1.0 registry (its listing is
+  // not advertised as a plain /models endpoint), so the lookup answers null.
+  assert.equal(modelsEndpoint('nvidia_nim'), null)
   assert.equal(modelsEndpoint('groq'), 'https://api.groq.com/openai/v1/models')
   assert.equal(modelsEndpoint('anthropic'), null)
   assert.equal(modelsEndpoint('no-such-provider'), null)
@@ -363,7 +365,7 @@ check('listProviders filters by category, format and auth kind', () => {
 
 check('listProviders searches id, name, model id and notes, case-insensitively', () => {
   assert.deepEqual(listProviders({ search: 'NVIDIA NIM' }).map(provider => provider.id), ['nvidia_nim'])
-  assert.deepEqual(listProviders({ search: 'nemotron-3.5-super' }).map(provider => provider.id).sort(), ['kilo'])
+  assert.deepEqual(listProviders({ search: 'nemotron-3.5-super' }).map(provider => provider.id).sort(), ['kilo', 'nvidia_nim'])
   assert.deepEqual(listProviders({ search: 'nemotron-3' }).map(provider => provider.id).sort(), ['bazaarlink', 'kilo', 'kimchi', 'nvidia_nim', 'opencode_zen'])
   assert.ok(listProviders({ search: 'free tier' }).length > 0)
   assert.deepEqual(listProviders({ search: 'NO-SUCH-PROVIDER-ANYWHERE' }), [])
