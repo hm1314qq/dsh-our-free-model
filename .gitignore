@@ -10,9 +10,11 @@ Thumbs.db
 .verify/
 .aio-backup/
 .probe-*
+.ofm-tmp/
 
 # Editor
 .idea/
+.openidea/
 .vscode/
 *.swp
 
