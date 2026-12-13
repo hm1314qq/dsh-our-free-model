@@ -11,6 +11,7 @@ README 首页只保留许可证。这份文件承接来源与致谢记录，供�
 - [models.dev](https://github.com/anomalyco/models.dev)（MIT）：模型窗口、输出上限与思考档位的数据来源。
 - [9router](https://github.com/decolua/9router)（MIT）：`scripts/probes/` 下 8 个取证脚本是逐字副本，只改了探测的 base URL。文件头保留 MIT 归属；它们 import 9router 自己的模块，只在该项目 checkout 内可运行，不进发行集。
 - [magpie-muse-web](https://github.com/JohnWangggg/magpie-muse-web)（上游未声明 SPDX）：`muse-web` 桥接扩展的上游。
+- [dsh-xdpool](https://github.com/XDTrees/dsh-xdpool)（MIT）：`src/workbuddy-at-rest.js` 的凭据解密（AES-256-GCM 信封、keyId 校验、从桌面 App 原生模块取密钥）移植自其 `src/at-rest.ts`；`src/workbuddy.js` 的协议与请求体整形参考其 `accounts/upstream/catalog/adapter` 实现。文件头保留 MIT 归属。
 
 ## 历史实现来源与兼容参考
 
@@ -42,6 +43,7 @@ Three more:
 - [models.dev](https://github.com/anomalyco/models.dev) (MIT) — the data source for model windows, output ceilings and thinking tiers.
 - [9router](https://github.com/decolua/9router) (MIT) — the eight evidence scripts under `scripts/probes/` are byte-for-byte copies with only the probe base URL changed. Each keeps its MIT attribution in the file header; they import 9router's own modules, run only inside that project's checkout, and are not in the release set.
 - [magpie-muse-web](https://github.com/JohnWangggg/magpie-muse-web) (no SPDX declared upstream) — upstream of the `muse-web` bridge extension.
+- [dsh-xdpool](https://github.com/XDTrees/dsh-xdpool) (MIT) — `src/workbuddy-at-rest.js` ports its credential decryption (AES-256-GCM envelopes, key-id check, key retrieval from the desktop app's native module) from `src/at-rest.ts`; `src/workbuddy.js` follows its `accounts`/`upstream`/`catalog`/`adapter` protocol and body shaping. The file header keeps the MIT attribution.
 
 ## Historical sources and compatibility references
 

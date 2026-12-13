@@ -983,6 +983,41 @@ window.__ModuleLoader__.load({
         'sub.accounts': '{n} 个账号',
         'nav.tab.saver': '省 Token',
         'nav.tab.routing': '路由',
+        'wb.title': 'WorkBuddy 积分与签到',
+        'wb.titleCn': 'WorkBuddy 国内版 积分与签到',
+        'wb.titleGlobal': 'WorkBuddy 国际版 积分与签到',
+        'wb.noteCn': '国内版（copilot.tencent.com）：浏览器登录添加账号，也可读取本机桌面 App 的登录态。',
+        'wb.noteGlobal': '国际版（www.workbuddy.ai）：浏览器登录添加账号，也可读取本机桌面 App 的国际版登录态。',
+        'wb.account': '账号：{name}',
+        'wb.noAccount': '未找到 WorkBuddy 账号，可在下面登录添加',
+        'wb.accounts': '账号：',
+        'wb.accountsNone': '还没有添加账号',
+        'wb.add': '登录 WorkBuddy',
+        'wb.adding': '等待浏览器登录…',
+        'wb.loginHint': '在打开的浏览器里完成登录，这里会自动更新。',
+        'wb.loginDone': '已添加账号 {name}',
+        'wb.loginFailed': '登录失败：',
+        'wb.loginExpired': '登录等待超时，请重新点「登录 WorkBuddy」。',
+        'wb.realm': '版本',
+        'wb.realm.cn': '国内版',
+        'wb.realm.global': '国际版',
+        'wb.remove': '移除',
+        'wb.credits': '剩余积分',
+        'wb.unknown': '读取失败',
+        'wb.expiring': '{n} 积分将在 3 天内到期',
+        'wb.checkinDone': '今日已签到（连续 {days} 天）',
+        'wb.checkinOpen': '今日未签到，每日可领 {credit} 积分',
+        'wb.checkinInactive': '签到活动暂未开放',
+        'wb.claim': '马上领取',
+        'wb.claiming': '领取中…',
+        'wb.claimFailed': '领取失败：',
+        'wb.refresh': '刷新',
+        'wb.auto': '每日自动签到',
+        'wb.autoHint': '启动约 30 秒后自动领取一次，按 UTC+8 记日期，当天不重复；失败会在稍后重试。',
+        'wb.last': '上次结果：{result}',
+        'wb.lastNever': '还没自动跑过',
+        'wb.loadFailed': '读取 WorkBuddy 积分失败',
+        'wb.retry': '重试',
         'agg.title': '聚合渠道',
         'agg.sub': '第三方提供商',
         'agg.registryCount': '注册表 {n} 家',
@@ -2135,6 +2170,41 @@ window.__ModuleLoader__.load({
         'sub.accounts': '{n} accounts',
         'nav.tab.saver': 'Token savers',
         'nav.tab.routing': 'Routing',
+        'wb.title': 'WorkBuddy credits and check-in',
+        'wb.titleCn': 'WorkBuddy China: credits and check-in',
+        'wb.titleGlobal': 'WorkBuddy International: credits and check-in',
+        'wb.noteCn': 'China build (copilot.tencent.com): sign in with a browser to add an account, or use the desktop app\'s sign-in on this machine.',
+        'wb.noteGlobal': 'International build (www.workbuddy.ai): sign in with a browser to add an account, or use the desktop app\'s international sign-in.',
+        'wb.account': 'Account: {name}',
+        'wb.noAccount': 'No WorkBuddy account yet — sign in below to add one',
+        'wb.accounts': 'Accounts:',
+        'wb.accountsNone': 'No account added yet',
+        'wb.add': 'Sign in to WorkBuddy',
+        'wb.adding': 'Waiting for the browser…',
+        'wb.loginHint': 'Finish signing in in the browser tab; this card updates by itself.',
+        'wb.loginDone': 'Account added: {name}',
+        'wb.loginFailed': 'Sign-in failed: ',
+        'wb.loginExpired': 'Sign-in timed out — press “Sign in to WorkBuddy” again.',
+        'wb.realm': 'Edition',
+        'wb.realm.cn': 'China',
+        'wb.realm.global': 'International',
+        'wb.remove': 'Remove',
+        'wb.credits': 'Credits left',
+        'wb.unknown': 'read failed',
+        'wb.expiring': '{n} credits expire within 3 days',
+        'wb.checkinDone': 'Checked in today (streak {days} days)',
+        'wb.checkinOpen': 'Not checked in today; {credit} credits are available',
+        'wb.checkinInactive': 'The check-in campaign is not open',
+        'wb.claim': 'Claim now',
+        'wb.claiming': 'Claiming…',
+        'wb.claimFailed': 'Claim failed: ',
+        'wb.refresh': 'Refresh',
+        'wb.auto': 'Daily auto check-in',
+        'wb.autoHint': 'Claims once about 30 seconds after start, records the day in UTC+8, and does not repeat that day. A failure is retried later.',
+        'wb.last': 'Last result: {result}',
+        'wb.lastNever': 'Has not run yet',
+        'wb.loadFailed': 'Could not read WorkBuddy credits',
+        'wb.retry': 'Retry',
         'agg.title': 'Aggregate providers',
         'agg.sub': 'Third-party providers',
         'agg.registryCount': '{n} in the registry',
@@ -3287,6 +3357,41 @@ window.__ModuleLoader__.load({
         'sub.accounts': '{n} аккаунтов',
         'nav.tab.saver': 'Экономия токенов',
         'nav.tab.routing': 'Маршрутизация',
+        'wb.title': 'Баллы и отметка WorkBuddy',
+        'wb.titleCn': 'WorkBuddy (Китай): баллы и отметка',
+        'wb.titleGlobal': 'WorkBuddy (международный): баллы и отметка',
+        'wb.noteCn': 'Китайская версия (copilot.tencent.com): войдите через браузер, чтобы добавить аккаунт, или используйте вход настольного приложения.',
+        'wb.noteGlobal': 'Международная версия (www.workbuddy.ai): войдите через браузер, чтобы добавить аккаунт, или используйте вход настольного приложения.',
+        'wb.account': 'Аккаунт: {name}',
+        'wb.noAccount': 'Аккаунта WorkBuddy пока нет — войдите ниже, чтобы добавить',
+        'wb.accounts': 'Аккаунты:',
+        'wb.accountsNone': 'Аккаунт ещё не добавлен',
+        'wb.add': 'Войти в WorkBuddy',
+        'wb.adding': 'Ожидание браузера…',
+        'wb.loginHint': 'Завершите вход в браузере — карточка обновится сама.',
+        'wb.loginDone': 'Аккаунт добавлен: {name}',
+        'wb.loginFailed': 'Вход не удался: ',
+        'wb.loginExpired': 'Вход не завершён — нажмите «Войти в WorkBuddy» снова.',
+        'wb.realm': 'Версия',
+        'wb.realm.cn': 'Китайская',
+        'wb.realm.global': 'Международная',
+        'wb.remove': 'Удалить',
+        'wb.credits': 'Остаток баллов',
+        'wb.unknown': 'не удалось прочитать',
+        'wb.expiring': '{n} баллов истекают в течение 3 дней',
+        'wb.checkinDone': 'Отмечено сегодня (серия {days} дн.)',
+        'wb.checkinOpen': 'Сегодня не отмечено; доступно {credit} баллов',
+        'wb.checkinInactive': 'Акция отметки пока не открыта',
+        'wb.claim': 'Получить',
+        'wb.claiming': 'Получение…',
+        'wb.claimFailed': 'Не удалось получить: ',
+        'wb.refresh': 'Обновить',
+        'wb.auto': 'Ежедневная автоотметка',
+        'wb.autoHint': 'Одна попытка примерно через 30 секунд после запуска, день считается по UTC+8 и не повторяется. Ошибка повторяется позже.',
+        'wb.last': 'Прошлый результат: {result}',
+        'wb.lastNever': 'Ещё не запускалось',
+        'wb.loadFailed': 'Не удалось прочитать баллы WorkBuddy',
+        'wb.retry': 'Повторить',
         'agg.title': 'Провайдеры-агрегаторы',
         'agg.sub': 'Сторонние провайдеры',
         'agg.registryCount': 'В реестре: {n}',
@@ -5402,10 +5507,11 @@ window.__ModuleLoader__.load({
 }
 .ofm_root .ofm_navgroups{
   position:relative;z-index:1;display:flex;flex-wrap:nowrap;align-items:center;gap:2px;
-  padding:2px;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;
+  padding:2px 2px 4px;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin;
   border:0;border-radius:999px;background:transparent;box-shadow:none;
 }
-.ofm_root .ofm_navgroups::-webkit-scrollbar{display:none}
+.ofm_root .ofm_navgroups::-webkit-scrollbar{height:6px}
+.ofm_root .ofm_navgroups::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 32%,transparent);border-radius:99px}
 .ofm_root .ofm_navgroup{
   position:relative;z-index:1;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;
   font:inherit;font-size:12px;font-weight:600;
@@ -5637,6 +5743,88 @@ window.__ModuleLoader__.load({
   .ofm_root .ofm_cmdscrim,.ofm_root .ofm_cmdscrim *{
     animation:none!important;transition:none!important;
   }
+}
+/* ── 宿主外壳：左导航宽度与滚动条 ────────────────────────────────────────
+   这两件事宿主都做成了内联样式或哈希类，而且刻意把滚动条关掉了，插件原先
+   没有任何非 ofm_ 选择器，所以下面这段是刻意的外壳覆盖，改动限定在极小面：
+   - 列宽来自 AppFrame 的内联 grid-template-columns（默认 layoutInfo.sidebar
+     =280，区间 264–420），宿主没有公开的宽度设置，LayoutController 也没有
+     setter。这里只在“无右栏 + 侧栏展开 + 非抽屉”这个默认状态把首列固定为
+     360px，另外两条轨道按宿主自身算式复刻（右栏为 0 时第三轨恒为 0），
+     中心列仍是 1fr，因此不会溢出或裁切；右栏打开时完全交回宿主布局，
+     以免挤掉右栏或破坏其拖拽调宽。
+   - 侧栏滚动视口被两层规则关掉了滚动条：展开态 scrollbar-width:none 加
+     ::-webkit-scrollbar{display:none}，指针不在侧栏时 quietBars 还会把
+     --dsh-scrollbar-thumb 置为 transparent。视口带 data-sidebar-scrollport
+     稳定钩子（只在展开态存在，折叠导轨不受影响），在这里重新绑定变量并
+     恢复一条常显的细滚动条。
+   宽度规则用的哈希类名取自当前宿主版本的 AppFrame.module.css；宿主改名的
+   话这段会静默失效退回宿主默认宽度，滚动条这段依赖 data-* 钩子仍然有效。
+
+   1024px 是宿主自己的窄屏分界（SIDEBAR_AUTO_COLLAPSE）：以下由宿主切到
+   抽屉/窄屏分支，留给它自己处理，免得 360px 在 800px 窗口里把中心列挤爆。 */
+@media (min-width:1024px){
+  .mP3x-q_frame[data-rightbar-collapsed]:not([data-sidebar-collapsed]):not([data-sidebar-drawer]){
+    grid-template-columns:360px minmax(0px,1fr) 0!important;
+  }
+  /* 首列已被固定，宿主手柄的内联 left 仍指向 280px：留着只会让光标在内容
+     中间给出 col-resize 且拖动无效，所以在这个状态下收起手柄。 */
+  .mP3x-q_frame[data-rightbar-collapsed]:not([data-sidebar-collapsed]):not([data-sidebar-drawer])
+    .mP3x-q_handle[data-side='sidebar']{
+    display:none!important;
+  }
+  /* 侧栏根节点也自带一份内联 width（等于 cols.sidebar），只改网格轨道的话
+     内容仍按 280px 排布，右侧会留下一条空白、滚动条也停在中间。这里同步钉到
+     360px，让内容、滚动条和列边界重新对齐。折叠态（collapsed）由上面的
+     :not 排除，导轨宽度不受影响。 */
+  .mP3x-q_frame[data-rightbar-collapsed]:not([data-sidebar-collapsed]):not([data-sidebar-drawer])
+    .mP3x-q_sidebarCol .wtg9ga_root{
+    width:360px!important;
+  }
+}
+/* 只走标准属性这一条路径：宿主注释里实测过，一旦 scrollbar-width 不是 auto，
+   Chromium 会丢弃该元素所有 ::-webkit-scrollbar* 规则，两条都写等于白写。
+   这里同时压过宿主的 scrollbar-width:none 与 quietBars 的透明 thumb 变量。 */
+[data-sidebar-scrollport]{
+  --dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l1);
+  --dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l1);
+  scrollbar-width:thin!important;
+  scrollbar-color:var(--dsh-scrollbar-thumb) transparent!important;
+}
+
+/* ── 主面板页面：撑满高度并自带滚动 ──────────────────────────────────────
+   宿主把 main 槽位渲染进 .mainPanel（flex:1;min-height:0），而 .centerCol 是
+   overflow:hidden，但两者都没有滚动容器——宿主自己的整页（插件管理页）是
+   「外层 height:100% + 内层 flex:1/min-height:0/overflow-y:auto」自己滚。
+   我们的页面根 .ofm_root 原本既没有高度也没有滚动，整页比视口高时下半截
+   就被裁掉：没有滚动条，也滚不动（免费模型页的「批量可见性」和渠道卡片
+   正是这样消失的）。
+   槽位锚点是 div[data-slot="main"] 且 display:contents，所以 .ofm_root 实际
+   是 .mainPanel 的直接子项，可以直接用 flex 吃掉它的高度。这里让 .ofm_root
+   自己当滚动视口；只限定 main 槽位，设置页（settings.section，由宿主自己滚）
+   不受影响。内边距同时补上：原先内容直接贴窗口边缘，左右顶到边框。 */
+[data-slot="main"] > .ofm_root,
+[data-slot="main"] > .ofm_root.ofm_shell{
+  /* .mainPanel 是纵向 flex：flex:1 + min-height:0 拿高度比百分比高度稳
+     （锚点 display:contents 不产生盒子，.ofm_root 直接就是它的 flex 项）。 */
+  flex:1 1 auto;
+  height:100%;
+  max-height:100%;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  /* 滚动条占位：窗口收窄或滚动条出现时内容不横向跳一下。 */
+  scrollbar-gutter:stable;
+  /* 滚动容器自己铺满整列，滚动条才贴在窗口右侧；如果跟着内容宽度
+     （1080/1120）走，滚动条会停在内容边上，看着还是错位。
+     内容宽度由左右内边距收在 1120 以内并居中。 */
+  width:100%;
+  max-width:none;
+  box-sizing:border-box;
+  padding:clamp(14px,1.6vw,24px) max(20px, calc((100% - 1120px) / 2)) 28px;
+  /* 页头是 sticky 胶囊导航，留出它吸顶时不压住正文的滚动内距。 */
+  scroll-padding-top:8px;
 }
 `
 
@@ -9315,6 +9503,14 @@ window.__ModuleLoader__.load({
           && (needle === '' || `${channel.id} ${channel.name} ${channel.org} ${display.name} ${display.org}`.toLowerCase().includes(needle))
       })
         .sort((left, right) => Number(stateOf(right) === 'connected') - Number(stateOf(left) === 'connected'))
+      // The two native WorkBuddy builds are channel rows too. They sit in the same
+      // list as the pack's rows, use the same card markup, and obey the search
+      // box; only the status filter skips them, because their state comes from
+      // their own card rather than the pack's status table.
+      const workbuddyRows = [
+        { realm: 'cn', id: 'workbuddy', edition: t('wb.realm.cn'), note: t('wb.noteCn') },
+        { realm: 'global', id: 'workbuddy-ai', edition: t('wb.realm.global'), note: t('wb.noteGlobal') },
+      ].filter(row => needle === '' || `${row.id} WorkBuddy ${row.edition} ${row.note}`.toLowerCase().includes(needle))
       const failed = !ready && pack.state === 'failed'
 
       return h('div', { className: 'ofm_page' },
@@ -9350,9 +9546,11 @@ window.__ModuleLoader__.load({
               h('option', { value: 'disconnected' }, t('chan.state.off')),
               h('option', { value: 'closed' }, t('chan.state.closed'))))),
         h('div', { className: 'ofm_directorycount', role: 'status' },
-          t('chan.showing').replace('{shown}', String(rows.length)).replace('{total}', String(CHANNEL_PROVIDERS.length))),
-        rows.length === 0 ? h('p', { className: 'ofm_note' }, t('chan.filterEmpty')) : null,
-        h('div', { className: 'ofm_directory' }, rows.map(channel => h(ChannelCard, {
+          t('chan.showing').replace('{shown}', String(rows.length + workbuddyRows.length)).replace('{total}', String(CHANNEL_PROVIDERS.length + 2))),
+        rows.length + workbuddyRows.length === 0 ? h('p', { className: 'ofm_note' }, t('chan.filterEmpty')) : null,
+        h('div', { className: 'ofm_directory' },
+          workbuddyRows.map(row => h(WorkBuddyBilling, { key: row.id, t, realm: row.realm })),
+          rows.map(channel => h(ChannelCard, {
           key: channel.id,
           channel,
           status: available ? statuses?.[channel.id] : undefined,
@@ -10234,6 +10432,9 @@ window.__ModuleLoader__.load({
           h('span', null, state.hasKey === true ? t('agg.hasKey').replace('{hint}', state.keyHint) : t('agg.noKey'))),
         blocked ? h('p', { className: 'ofm_note' },
           t('agg.notUsableWhy').replace('{kind}', AGG_AUTH(t)[provider.authKind] ?? provider.authKind)) : null,
+        // WorkBuddy's balance and check-in live on the card itself, not behind
+        // the editor: they are state to read, not settings to edit, and a user
+        // looking for today's check-in should not have to open a key editor.
         h('div', { className: 'ofm_directoryactions' },
           provider.credentialUrl === '' ? h('span') : h('a', {
             className: 'ofm_starlink', href: provider.credentialUrl, target: '_blank', rel: 'noreferrer noopener',
@@ -10249,6 +10450,288 @@ window.__ModuleLoader__.load({
             onRemoved: (aggregate, removed) => { setExpanded(false); onRemoved(aggregate, removed) },
             showContributions: false,
           })) : null)
+    }
+
+    /**
+     * WorkBuddy's own card: balance, today's check-in, the daily switch.
+     *
+     * The account is the desktop app's sign-in, so there is nothing to add
+     * here — only to read and to claim. Both halves answer separately, and a
+     * failed read of one does not hide the other: a spent login still shows
+     * the last check-in record, and a billing read failure still names the
+     * account it could not ask about.
+     */
+    function WorkBuddyBilling(props) {
+      const { t } = props
+      // One card per build, like Qoder's two providers: the id decides which
+      // account, which balance and which daily record this card reads.
+      const realm = props.realm === 'global' ? 'global' : 'cn'
+      const title = realm === 'global' ? t('wb.titleGlobal') : t('wb.titleCn')
+      const [expanded, setExpanded] = useState(false)
+      const [state, setState] = useState({ status: 'loading', data: undefined, error: '' })
+      const [busy, setBusy] = useState('')
+      const [notice, setNotice] = useState('')
+      const [login, setLogin] = useState(null)
+      const load = useCallback(() => {
+        let alive = true
+        setState(current => ({ ...current, status: current.data === undefined ? 'loading' : 'ready' }))
+        // Two upstream reads (balance and status), each with its own timeout:
+        // the page's 8 s default would abort a slow billing host every time.
+        api(`/workbuddy/credits?realm=${realm}`, { timeout: 30_000 })
+          .then(data => { if (alive) setState({ status: 'ready', data, error: '' }) })
+          .catch(error => {
+            if (!alive) return
+            setState(current => current.data === undefined
+              ? { status: 'error', data: undefined, error: String(error?.message ?? error) }
+              : { ...current, status: 'ready', error: String(error?.message ?? error) })
+          })
+        return () => { alive = false }
+      }, [realm])
+      useEffect(() => load(), [load])
+
+      const claim = async () => {
+        setBusy('claim')
+        setNotice('')
+        try {
+          const answer = await post('/workbuddy/checkin', { realm }, 30_000)
+          if (answer.ok !== true) setNotice(`${t('wb.claimFailed')}${answer.error ?? ''}`)
+          setState(current => current.data === undefined ? current : {
+            ...current,
+            data: {
+              ...current.data,
+              checkin: answer.checkin ?? current.data.checkin,
+              auto: answer.auto ?? current.data.auto,
+            },
+          })
+          const fresh = await api(`/workbuddy/credits?realm=${realm}`, { timeout: 30_000 }).catch(() => null)
+          if (fresh !== null) setState({ status: 'ready', data: fresh, error: '' })
+        } catch (error) {
+          setNotice(`${t('wb.claimFailed')}${String(error?.message ?? error)}`)
+        } finally {
+          setBusy('')
+        }
+      }
+      const setAuto = async enabled => {
+        setBusy('auto')
+        setNotice('')
+        try {
+          const answer = await post('/workbuddy/checkin/auto', { realm, enabled })
+          setState(current => current.data === undefined ? current : {
+            ...current, data: { ...current.data, auto: answer.auto ?? current.data.auto },
+          })
+        } catch (error) {
+          setNotice(String(error?.message ?? error))
+        } finally {
+          setBusy('')
+        }
+      }
+      // The browser route: the same handshake the desktop app uses, so this
+      // card can add an account on a machine that never ran the app.
+      const startLogin = async () => {
+        if (busy !== '' || login !== null) return
+        setBusy('login')
+        setNotice('')
+        // Reserve the tab inside the click. The login URL arrives in a later
+        // answer, and a window.open from a promise loses the user's activation.
+        let popup = null
+        try { popup = window.open('about:blank', '_blank') } catch { popup = null }
+        try {
+          const answer = await post('/workbuddy/login/start', { realm })
+          if (typeof answer.authUrl !== 'string' || answer.authUrl === '') {
+            throw new Error(answer.error ?? 'no sign-in URL')
+          }
+          if (popup !== null) {
+            try { popup.location.replace(answer.authUrl) } catch { popup = null }
+          }
+          if (popup === null) window.open(answer.authUrl, '_blank', 'noopener')
+          setNotice(t('wb.loginHint'))
+          setLogin({ state: answer.state, realm: answer.realm ?? realm, startedAt: Date.now() })
+        } catch (error) {
+          try { popup?.close() } catch { /* already closed */ }
+          setBusy('')
+          setNotice(`${t('wb.loginFailed')}${String(error?.message ?? error)}`)
+        }
+      }
+      const removeAccount = async id => {
+        setBusy('account')
+        setNotice('')
+        try {
+          const answer = await post('/workbuddy/account/remove', { id, realm })
+          setState(current => current.data === undefined ? current : {
+            ...current, data: { ...current.data, accounts: answer.accounts ?? [] },
+          })
+          load()
+        } catch (error) {
+          setNotice(String(error?.message ?? error))
+        } finally {
+          setBusy('')
+        }
+      }
+      // The channel switch is the same one the pack's cards carry: it takes this
+      // build's models out of the picker without touching the account.
+      const toggleChannel = async () => {
+        if (busy !== '' || state.data === undefined) return
+        const enabled = state.data.channelEnabled === false
+        setBusy('channel')
+        setNotice('')
+        try {
+          await post('/workbuddy/channel', { realm, enabled })
+          setState(current => current.data === undefined ? current : {
+            ...current, data: { ...current.data, channelEnabled: enabled },
+          })
+        } catch (error) {
+          setNotice(String(error?.message ?? error))
+        } finally {
+          setBusy('')
+        }
+      }
+      // One poll every 2.5 s, for five minutes: the window the upstream keeps a
+      // state alive. A finished login stores the account before it answers, so
+      // closing this page at any point cannot lose it.
+      useEffect(() => {
+        if (login === null) return undefined
+        let alive = true
+        let pending = false
+        const timer = setInterval(async () => {
+          if (pending) return
+          if (Date.now() - login.startedAt > 5 * 60_000) {
+            if (alive) { setLogin(null); setBusy(''); setNotice(t('wb.loginExpired')) }
+            return
+          }
+          pending = true
+          try {
+            const answer = await post('/workbuddy/login/poll', { state: login.state, realm: login.realm }, 30_000)
+            if (!alive) return
+            if (answer.done === true) {
+              setLogin(null)
+              setBusy('')
+              setNotice(t('wb.loginDone').replace('{name}', answer.account?.label ?? ''))
+              load()
+            }
+          } catch (error) {
+            if (alive) {
+              setLogin(null)
+              setBusy('')
+              setNotice(`${t('wb.loginFailed')}${String(error?.message ?? error)}`)
+            }
+          } finally {
+            pending = false
+          }
+        }, 2500)
+        return () => { alive = false; clearInterval(timer) }
+      }, [login, load])
+
+      if (state.status === 'loading') return h('div', { className: 'ofm_skel' })
+      if (state.status === 'error') {
+        return h('div', { className: 'ofm_callout ofm_error' },
+          h('div', { style: { flex: 1, minWidth: 0 } },
+            h('b', null, t('wb.loadFailed')),
+            h('div', null, state.error)),
+          h(Button, { kind: 'ghost', onClick: load }, t('wb.retry')))
+      }
+      const data = state.data ?? {}
+      const credits = data.credits
+      const checkin = data.checkin
+      const auto = data.auto
+      const creditsLine = credits !== null && credits !== undefined
+        ? `${credits.total}`
+        : data.creditsError !== '' ? data.creditsError : t('wb.unknown')
+      const checkinLine = checkin === null || checkin === undefined
+        ? (data.checkinError !== '' ? data.checkinError : t('wb.unknown'))
+        : checkin.active !== true ? t('wb.checkinInactive')
+          : checkin.todayCheckedIn === true
+            ? t('wb.checkinDone').replace('{days}', String(checkin.streakDays))
+            : t('wb.checkinOpen').replace('{credit}', String(checkin.dailyCredit))
+      // The same article shell the pack's channel cards use, so this row sits in
+      // the same list and reads the same way: head, state dot, counts, one action
+      // button, and the detail only when expanded.
+      const connected = data.account !== ''
+      const channelOff = data.channelEnabled === false
+      const edition = realm === 'global' ? t('wb.realm.global') : t('wb.realm.cn')
+      const connectedAccounts = Array.isArray(data.accounts) ? data.accounts.length : 0
+      return h('article', {
+        className: `ofm_chan compact${connected ? '' : ' off'}${channelOff ? ' off' : ''}`,
+        'data-channel': realm === 'global' ? 'workbuddy-ai' : 'workbuddy',
+        'data-state': channelOff ? 'closed' : connected ? 'connected' : 'disconnected',
+        'data-workbuddy-billing': realm,
+        style: { '--chan-accent': realm === 'global' ? '#7c5cff' : '#2f9e6b' },
+      },
+      h('div', { className: 'ofm_chanhead' },
+        h('span', { className: 'ofm_chanlogo', 'aria-hidden': 'true' }, 'WB'),
+        h('span', { className: 'ofm_chanid' },
+          h('b', null, 'WorkBuddy'),
+          h('span', null, edition)),
+        h('span', { className: 'ofm_chanstate' },
+          h('span', { className: `ofm_dot ${channelOff ? 'err' : connected ? 'ok' : ''}` }),
+          channelOff ? t('chan.state.closed') : connected ? t('chan.state.on') : t('chan.state.off')),
+        h(Switch, {
+          checked: !channelOff,
+          label: t('chan.providerSwitch'),
+          disabled: busy !== '' || state.status !== 'ready',
+          onChange: () => { void toggleChannel() },
+        })),
+      h('p', { className: 'ofm_note' }, realm === 'global' ? t('wb.noteGlobal') : t('wb.noteCn')),
+      h('div', { className: 'ofm_chanmeta' },
+        h('span', null, `${t('chan.meta.accounts')} `, h('b', null, String(connectedAccounts))),
+        h('span', null, `${t('wb.credits')} `, h('b', null, creditsLine)),
+        checkin === null || checkin === undefined
+          ? null
+          : h('span', { className: 'ofm_creditsummary' }, checkinLine),
+        credits?.expiringSoon > 0
+          ? h('span', { className: 'ofm_note' }, t('wb.expiring').replace('{n}', String(credits.expiringSoon)))
+          : null),
+      h('div', { className: 'ofm_directoryactions' },
+        h('span', { className: 'ofm_id' }, realm === 'global' ? 'workbuddy-ai' : 'workbuddy'),
+        h('button', {
+          type: 'button',
+          className: `ofm_btn ${connected || expanded ? 'ghost' : 'primary'}`,
+          disabled: busy === 'login',
+          'aria-expanded': expanded,
+          'aria-controls': `ofm-workbuddy-${realm}`,
+          onClick: () => {
+            if (expanded) { setExpanded(false); return }
+            setExpanded(true)
+            if (!connected) void startLogin()
+          },
+        }, expanded ? t('chan.collapse') : connected ? t('chan.manage') : t('chan.connect'))),
+      expanded ? h('div', { className: 'ofm_directorydetail', id: `ofm-workbuddy-${realm}` },
+        checkin === null || checkin === undefined
+          ? null
+          : h('p', { className: 'ofm_note' }, checkinLine),
+        credits !== null && credits !== undefined && Array.isArray(credits.packages) && credits.packages.length > 0
+          ? h('div', { className: 'ofm_tags' }, credits.packages.slice(0, 6).map((pack, index) => h('span', {
+            key: `${pack.packageName}-${index}`, className: 'ofm_tag',
+          }, `${pack.packageName} ${pack.remain}/${pack.size}`)))
+          : null,
+        h('div', { className: 'ofm_row', style: { flexWrap: 'wrap' } },
+          h('span', { className: 'ofm_note' }, t('wb.accounts')),
+          connectedAccounts > 0
+            ? data.accounts.map(account => h('span', { key: account.id, className: 'ofm_tag' },
+              account.label === '' ? account.id : account.label,
+              h('button', {
+                type: 'button', className: 'ofm_linkbtn', disabled: busy !== '',
+                onClick: () => { void removeAccount(account.id) },
+              }, t('wb.remove'))))
+            : h('span', { className: 'ofm_note' }, t('wb.accountsNone')),
+          h(Button, {
+            kind: 'ghost', disabled: busy !== '' || login !== null, 'aria-busy': busy === 'login' ? 'true' : undefined,
+            onClick: startLogin,
+          }, busy === 'login' ? t('wb.adding') : t('wb.add'))),
+        h('div', { className: 'ofm_row' },
+          h(Button, {
+            kind: 'primary', disabled: busy !== '' || checkin?.todayCheckedIn === true || checkin?.active !== true,
+            onClick: claim,
+          }, busy === 'claim' ? t('wb.claiming') : t('wb.claim')),
+          h(Button, { kind: 'ghost', disabled: busy !== '', onClick: load }, t('wb.refresh')),
+          auto === undefined || auto === null ? null : h('label', { className: 'ofm_note', style: { display: 'inline-flex', alignItems: 'center', gap: 8 } },
+            h(Switch, { checked: auto.enabled === true, disabled: busy !== '', label: t('wb.auto'), onChange: () => { void setAuto(auto.enabled !== true) } }),
+            t('wb.auto')),
+          h('span', { className: 'ofm_note' },
+            auto?.lastResult === '' || auto?.lastResult === undefined
+              ? t('wb.lastNever')
+              : t('wb.last').replace('{result}', auto.lastResult))),
+        h('p', { className: 'ofm_note' }, t('wb.autoHint')),
+        notice === '' ? null : h('p', { className: 'ofm_note' }, notice)) : null)
     }
 
     /**
@@ -13433,6 +13916,23 @@ window.__ModuleLoader__.load({
         return () => {}
       }, 'our-free-model: reload notice')
 
+      // The plugin as a first-class sidebar page, the way the host's own
+      // Schedule page is one: a `main` panel plus its sidebar icon. The
+      // settings section below stays, because users reach both places.
+      ctx.slots.inject('main', () => ctx.slots.register({
+        name: 'main',
+        key: 'our-free-model',
+        locale: NS,
+      }, props => h(SettingsPage, { ...props, locale: localeTag(ctx), ctx })))
+
+      ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+        name: 'sidebar.panellist',
+        id: 'our-free-model',
+        order: 20,
+        locale: NS,
+        label: () => t('nav'),
+      }, OurFreeModelIcon))
+
       ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section',
         id: 'our-free-model',
@@ -13483,6 +13983,20 @@ window.__ModuleLoader__.load({
       }, [ack, acknowledged, complete])
       if (ack === undefined || acknowledged) return null
       return h(Announcement, { t, complete, openSection, page, setPage, summary, acknowledged: false })
+    }
+
+    /**
+     * The sidebar icon for this plugin's page.
+     *
+     * The host sizes it and paints it in `currentColor`, so the mark is one
+     * stroked path and follows the sidebar's active and hover colours.
+     */
+    function OurFreeModelIcon({ size }) {
+      const px = typeof size === 'number' ? size : 18
+      return h('svg', {
+        width: px, height: px, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true',
+      }, h('path', { d: 'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z' }))
     }
     exports.apply = apply
     exports.inject = inject

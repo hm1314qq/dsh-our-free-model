@@ -50,6 +50,32 @@ await test('classified stream failures survive every local forwarding protocol',
     assert.equal(classifyFailure(undefined, { error: { type: 'insufficient_quota', message: 'budget exhausted' } }).code, 'QUOTA_EXHAUSTED')
     assert.equal(classifyFailure(429, { error: { message: 'try later' } }, 2300).providerRetryAfterMs, 2300)
   })
+  await t.test('a spent balance under error.data is exhausted and keeps the vendor wording', () => {
+    const workbuddy = { error: { data: { code: 14018, msg: 'Credits exhausted. Please visit the link below to purchase add-on packs and get more credits: https://www.codebuddy.ai/profile/usage ' }, requestId: 'fixture' } }
+    const spent = classifyFailure(429, workbuddy)
+    assert.equal(spent.code, 'QUOTA_EXHAUSTED')
+    assert.match(spent.message, /^Credits exhausted\./)
+    assert.equal(spent.providerRetryAfterMs, undefined)
+    // The numeric code alone is enough when the wording is localised or changed,
+    // and the code may arrive as a number or as a string.
+    assert.equal(classifyFailure(429, { error: { data: { code: 14018, msg: '额度已用完' } } }).code, 'QUOTA_EXHAUSTED')
+    assert.equal(classifyFailure(429, { error: { data: { code: '14018' } } }).code, 'QUOTA_EXHAUSTED')
+    assert.equal(classifyFailure(undefined, { error: { data: { code: 14018, msg: 'Credits exhausted.' } } }).code, 'QUOTA_EXHAUSTED')
+    assert.equal(classifyFailure(429, { error: { message: 'insufficient credits, add funds to continue' } }).code, 'QUOTA_EXHAUSTED')
+    // A 429 that really is a rate limit keeps its own code and upstream text.
+    // The word "quota" in a per-minute limit must not read as an empty balance:
+    // that limit clears on its own, so it stays retryable.
+    for (const message of [
+      'slow down',
+      'You have exceeded your current quota of 60 requests per minute',
+      'per-hour quota exceeded, try again later',
+    ]) {
+      const limited = classifyFailure(429, { error: { message } }, 2300)
+      assert.equal(limited.code, 'RATE_LIMIT', message)
+      assert.equal(limited.message, message)
+      assert.equal(limited.providerRetryAfterMs, 2300)
+    }
+  })
   await t.test('an embedded error type classifies without a status to lean on', () => {
     for (const status of [200, undefined]) {
       assert.equal(classifyFailure(status, { error: { type: 'invalid_request_error', message: 'fixture refusal' } }).code, 'CLIENT_ERROR')

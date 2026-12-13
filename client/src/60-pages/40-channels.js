@@ -1038,6 +1038,14 @@
           && (needle === '' || `${channel.id} ${channel.name} ${channel.org} ${display.name} ${display.org}`.toLowerCase().includes(needle))
       })
         .sort((left, right) => Number(stateOf(right) === 'connected') - Number(stateOf(left) === 'connected'))
+      // The two native WorkBuddy builds are channel rows too. They sit in the same
+      // list as the pack's rows, use the same card markup, and obey the search
+      // box; only the status filter skips them, because their state comes from
+      // their own card rather than the pack's status table.
+      const workbuddyRows = [
+        { realm: 'cn', id: 'workbuddy', edition: t('wb.realm.cn'), note: t('wb.noteCn') },
+        { realm: 'global', id: 'workbuddy-ai', edition: t('wb.realm.global'), note: t('wb.noteGlobal') },
+      ].filter(row => needle === '' || `${row.id} WorkBuddy ${row.edition} ${row.note}`.toLowerCase().includes(needle))
       const failed = !ready && pack.state === 'failed'
 
       return h('div', { className: 'ofm_page' },
@@ -1073,9 +1081,11 @@
               h('option', { value: 'disconnected' }, t('chan.state.off')),
               h('option', { value: 'closed' }, t('chan.state.closed'))))),
         h('div', { className: 'ofm_directorycount', role: 'status' },
-          t('chan.showing').replace('{shown}', String(rows.length)).replace('{total}', String(CHANNEL_PROVIDERS.length))),
-        rows.length === 0 ? h('p', { className: 'ofm_note' }, t('chan.filterEmpty')) : null,
-        h('div', { className: 'ofm_directory' }, rows.map(channel => h(ChannelCard, {
+          t('chan.showing').replace('{shown}', String(rows.length + workbuddyRows.length)).replace('{total}', String(CHANNEL_PROVIDERS.length + 2))),
+        rows.length + workbuddyRows.length === 0 ? h('p', { className: 'ofm_note' }, t('chan.filterEmpty')) : null,
+        h('div', { className: 'ofm_directory' },
+          workbuddyRows.map(row => h(WorkBuddyBilling, { key: row.id, t, realm: row.realm })),
+          rows.map(channel => h(ChannelCard, {
           key: channel.id,
           channel,
           status: available ? statuses?.[channel.id] : undefined,

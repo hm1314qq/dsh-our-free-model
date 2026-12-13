@@ -172,12 +172,17 @@ try {
     ]) assert(await denied('POST', route, body), `${route} ${JSON.stringify(body)}`)
   })
 
-  await check('the disclaimer names all three channels and states the responsibility boundary', async () => {
+  await check('the disclaimer names the excluded channel and states the responsibility boundary', async () => {
     const { DISCLAIMER, EXCLUDED_CHANNELS } = await import('../src/disclaimer.js')
     const named = EXCLUDED_CHANNELS.join(' ').toLowerCase()
-    for (const channel of ['workbuddy', 'workbuddy-ai', 'codebuddy', 'huaweicloud']) {
+    for (const channel of ['huaweicloud']) {
       assert.match(named, new RegExp(channel), `the disclaimer names ${channel}`)
     }
+    // WorkBuddy is no longer an excluded channel: the product serves it through
+    // its own native provider, so the catalogue must offer it.
+    const { listProviders } = await import('../src/providers/index.js')
+    assert(listProviders({ search: 'WorkBuddy' }).some(provider => provider.id === 'workbuddy'),
+      'the native WorkBuddy provider is offered')
     const body = DISCLAIMER.sections.map(section => section.body).join(' ')
     assert.match(body, /不包含、也不提供/, 'it says the build does not provide them')
     assert.match(body, /与本项目作者及团队无关/, 'it states the team is not responsible')

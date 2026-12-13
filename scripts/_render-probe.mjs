@@ -34,6 +34,14 @@ const routes = {
   '/eac/status': summary.eacAuth,
   '/chan-gateway': { relay: { enabled: true, running: true, host: '127.0.0.1', port: 18326, hasKey: true, error: '' }, gateway: { port: 8326, enabledByEnv: true, keyFound: true, keyFromEnv: false, keyPath: 'x' } },
   '/announcement': { version: 'x', acknowledged: true },
+  '/disclaimer': { acknowledged: true },
+  '/workbuddy/credits': {
+    ok: true, realm: 'cn', account: 'probe#u1', accounts: [{ id: 'a1', label: 'probe#u1', realm: 'cn' }],
+    credits: { total: 25, packages: [], expiringSoon: 0 },
+    checkin: { active: true, todayCheckedIn: false, dailyCredit: 25, streakDays: 0 },
+    creditsError: '', checkinError: '',
+    auto: { enabled: true, lastDate: '', lastResult: '', lastAt: 0, ranToday: false, running: false },
+  },
   '/announcements': { items: [], unread: 0, fetchedAt: 0, notifyOs: false },
 }
 globalThis.fetch = url => {
@@ -175,28 +183,44 @@ const ctx = {
     },
   },
   slots: {
-    inject: (name, register) => { if (name === 'settings.section') register() },
+    inject: (name, register) => { if (['settings.section', 'main', 'sidebar.panellist'].includes(name)) register() },
     register: (options, render) => sections.push({ options, render }),
   },
 }
 exports.apply(ctx)
 
-const section = sections[0]
+const section = sections.find(entry => entry.options.name === 'settings.section')
 if (section === undefined) {
   console.log('PROBE: settings.section was never registered')
   process.exit(1)
 }
+const page = sections.find(entry => entry.options.name === 'main')
+const icon = sections.find(entry => entry.options.name === 'sidebar.panellist')
+if (page === undefined) {
+  console.log('PROBE: main was never registered — the plugin has no sidebar page')
+  process.exit(1)
+}
+if (icon === undefined || icon.options.id !== page.options.key) {
+  console.log(`PROBE: sidebar.panellist id ${icon?.options.id} does not match main key ${page.options.key}`)
+  process.exit(1)
+}
+console.log(`PROBE: sidebar entry id=${icon.options.id} label=${icon.options.label()}`)
 
 const problems = []
 ;(async () => {
-  for (renderPass = 0; renderPass < 6; renderPass += 1) {
-    const out = []
-    visit(section.render({ locale: 'zh', ctx, t: key => (typeof key === 'string' ? key : String(key)) }), 'root', out)
-    problems.push(...out)
-    await new Promise(resolve => setTimeout(resolve, 30))
-    if (!dirty && renderPass >= 2) { renderPass += 1; break }
-    dirty = false
+  for (const entry of [section, page]) {
+    for (renderPass = 0; renderPass < 6; renderPass += 1) {
+      const out = []
+      visit(entry.render({ locale: 'zh', ctx, t: key => (typeof key === 'string' ? key : String(key)) }), 'root', out)
+      problems.push(...out.map(line => `${entry.options.name} ${line}`))
+      await new Promise(resolve => setTimeout(resolve, 30))
+      if (!dirty && renderPass >= 2) { renderPass += 1; break }
+      dirty = false
+    }
   }
+  const iconOut = []
+  visit(icon.render({ size: 18, active: false }), 'icon', iconOut)
+  problems.push(...iconOut.map(line => `sidebar.panellist ${line}`))
   if (problems.length === 0) console.log(`PROBE: ${renderPass} pass(es), no object children, no throws (tab=${activeTab})`)
   else for (const line of [...new Set(problems)].slice(0, 10)) console.log(`PROBE ${line}`)
   process.exit(problems.length === 0 ? 0 : 1)

@@ -379,6 +379,9 @@
           h('span', null, state.hasKey === true ? t('agg.hasKey').replace('{hint}', state.keyHint) : t('agg.noKey'))),
         blocked ? h('p', { className: 'ofm_note' },
           t('agg.notUsableWhy').replace('{kind}', AGG_AUTH(t)[provider.authKind] ?? provider.authKind)) : null,
+        // WorkBuddy's balance and check-in live on the card itself, not behind
+        // the editor: they are state to read, not settings to edit, and a user
+        // looking for today's check-in should not have to open a key editor.
         h('div', { className: 'ofm_directoryactions' },
           provider.credentialUrl === '' ? h('span') : h('a', {
             className: 'ofm_starlink', href: provider.credentialUrl, target: '_blank', rel: 'noreferrer noopener',
@@ -394,6 +397,288 @@
             onRemoved: (aggregate, removed) => { setExpanded(false); onRemoved(aggregate, removed) },
             showContributions: false,
           })) : null)
+    }
+
+    /**
+     * WorkBuddy's own card: balance, today's check-in, the daily switch.
+     *
+     * The account is the desktop app's sign-in, so there is nothing to add
+     * here — only to read and to claim. Both halves answer separately, and a
+     * failed read of one does not hide the other: a spent login still shows
+     * the last check-in record, and a billing read failure still names the
+     * account it could not ask about.
+     */
+    function WorkBuddyBilling(props) {
+      const { t } = props
+      // One card per build, like Qoder's two providers: the id decides which
+      // account, which balance and which daily record this card reads.
+      const realm = props.realm === 'global' ? 'global' : 'cn'
+      const title = realm === 'global' ? t('wb.titleGlobal') : t('wb.titleCn')
+      const [expanded, setExpanded] = useState(false)
+      const [state, setState] = useState({ status: 'loading', data: undefined, error: '' })
+      const [busy, setBusy] = useState('')
+      const [notice, setNotice] = useState('')
+      const [login, setLogin] = useState(null)
+      const load = useCallback(() => {
+        let alive = true
+        setState(current => ({ ...current, status: current.data === undefined ? 'loading' : 'ready' }))
+        // Two upstream reads (balance and status), each with its own timeout:
+        // the page's 8 s default would abort a slow billing host every time.
+        api(`/workbuddy/credits?realm=${realm}`, { timeout: 30_000 })
+          .then(data => { if (alive) setState({ status: 'ready', data, error: '' }) })
+          .catch(error => {
+            if (!alive) return
+            setState(current => current.data === undefined
+              ? { status: 'error', data: undefined, error: String(error?.message ?? error) }
+              : { ...current, status: 'ready', error: String(error?.message ?? error) })
+          })
+        return () => { alive = false }
+      }, [realm])
+      useEffect(() => load(), [load])
+
+      const claim = async () => {
+        setBusy('claim')
+        setNotice('')
+        try {
+          const answer = await post('/workbuddy/checkin', { realm }, 30_000)
+          if (answer.ok !== true) setNotice(`${t('wb.claimFailed')}${answer.error ?? ''}`)
+          setState(current => current.data === undefined ? current : {
+            ...current,
+            data: {
+              ...current.data,
+              checkin: answer.checkin ?? current.data.checkin,
+              auto: answer.auto ?? current.data.auto,
+            },
+          })
+          const fresh = await api(`/workbuddy/credits?realm=${realm}`, { timeout: 30_000 }).catch(() => null)
+          if (fresh !== null) setState({ status: 'ready', data: fresh, error: '' })
+        } catch (error) {
+          setNotice(`${t('wb.claimFailed')}${String(error?.message ?? error)}`)
+        } finally {
+          setBusy('')
+        }
+      }
+      const setAuto = async enabled => {
+        setBusy('auto')
+        setNotice('')
+        try {
+          const answer = await post('/workbuddy/checkin/auto', { realm, enabled })
+          setState(current => current.data === undefined ? current : {
+            ...current, data: { ...current.data, auto: answer.auto ?? current.data.auto },
+          })
+        } catch (error) {
+          setNotice(String(error?.message ?? error))
+        } finally {
+          setBusy('')
+        }
+      }
+      // The browser route: the same handshake the desktop app uses, so this
+      // card can add an account on a machine that never ran the app.
+      const startLogin = async () => {
+        if (busy !== '' || login !== null) return
+        setBusy('login')
+        setNotice('')
+        // Reserve the tab inside the click. The login URL arrives in a later
+        // answer, and a window.open from a promise loses the user's activation.
+        let popup = null
+        try { popup = window.open('about:blank', '_blank') } catch { popup = null }
+        try {
+          const answer = await post('/workbuddy/login/start', { realm })
+          if (typeof answer.authUrl !== 'string' || answer.authUrl === '') {
+            throw new Error(answer.error ?? 'no sign-in URL')
+          }
+          if (popup !== null) {
+            try { popup.location.replace(answer.authUrl) } catch { popup = null }
+          }
+          if (popup === null) window.open(answer.authUrl, '_blank', 'noopener')
+          setNotice(t('wb.loginHint'))
+          setLogin({ state: answer.state, realm: answer.realm ?? realm, startedAt: Date.now() })
+        } catch (error) {
+          try { popup?.close() } catch { /* already closed */ }
+          setBusy('')
+          setNotice(`${t('wb.loginFailed')}${String(error?.message ?? error)}`)
+        }
+      }
+      const removeAccount = async id => {
+        setBusy('account')
+        setNotice('')
+        try {
+          const answer = await post('/workbuddy/account/remove', { id, realm })
+          setState(current => current.data === undefined ? current : {
+            ...current, data: { ...current.data, accounts: answer.accounts ?? [] },
+          })
+          load()
+        } catch (error) {
+          setNotice(String(error?.message ?? error))
+        } finally {
+          setBusy('')
+        }
+      }
+      // The channel switch is the same one the pack's cards carry: it takes this
+      // build's models out of the picker without touching the account.
+      const toggleChannel = async () => {
+        if (busy !== '' || state.data === undefined) return
+        const enabled = state.data.channelEnabled === false
+        setBusy('channel')
+        setNotice('')
+        try {
+          await post('/workbuddy/channel', { realm, enabled })
+          setState(current => current.data === undefined ? current : {
+            ...current, data: { ...current.data, channelEnabled: enabled },
+          })
+        } catch (error) {
+          setNotice(String(error?.message ?? error))
+        } finally {
+          setBusy('')
+        }
+      }
+      // One poll every 2.5 s, for five minutes: the window the upstream keeps a
+      // state alive. A finished login stores the account before it answers, so
+      // closing this page at any point cannot lose it.
+      useEffect(() => {
+        if (login === null) return undefined
+        let alive = true
+        let pending = false
+        const timer = setInterval(async () => {
+          if (pending) return
+          if (Date.now() - login.startedAt > 5 * 60_000) {
+            if (alive) { setLogin(null); setBusy(''); setNotice(t('wb.loginExpired')) }
+            return
+          }
+          pending = true
+          try {
+            const answer = await post('/workbuddy/login/poll', { state: login.state, realm: login.realm }, 30_000)
+            if (!alive) return
+            if (answer.done === true) {
+              setLogin(null)
+              setBusy('')
+              setNotice(t('wb.loginDone').replace('{name}', answer.account?.label ?? ''))
+              load()
+            }
+          } catch (error) {
+            if (alive) {
+              setLogin(null)
+              setBusy('')
+              setNotice(`${t('wb.loginFailed')}${String(error?.message ?? error)}`)
+            }
+          } finally {
+            pending = false
+          }
+        }, 2500)
+        return () => { alive = false; clearInterval(timer) }
+      }, [login, load])
+
+      if (state.status === 'loading') return h('div', { className: 'ofm_skel' })
+      if (state.status === 'error') {
+        return h('div', { className: 'ofm_callout ofm_error' },
+          h('div', { style: { flex: 1, minWidth: 0 } },
+            h('b', null, t('wb.loadFailed')),
+            h('div', null, state.error)),
+          h(Button, { kind: 'ghost', onClick: load }, t('wb.retry')))
+      }
+      const data = state.data ?? {}
+      const credits = data.credits
+      const checkin = data.checkin
+      const auto = data.auto
+      const creditsLine = credits !== null && credits !== undefined
+        ? `${credits.total}`
+        : data.creditsError !== '' ? data.creditsError : t('wb.unknown')
+      const checkinLine = checkin === null || checkin === undefined
+        ? (data.checkinError !== '' ? data.checkinError : t('wb.unknown'))
+        : checkin.active !== true ? t('wb.checkinInactive')
+          : checkin.todayCheckedIn === true
+            ? t('wb.checkinDone').replace('{days}', String(checkin.streakDays))
+            : t('wb.checkinOpen').replace('{credit}', String(checkin.dailyCredit))
+      // The same article shell the pack's channel cards use, so this row sits in
+      // the same list and reads the same way: head, state dot, counts, one action
+      // button, and the detail only when expanded.
+      const connected = data.account !== ''
+      const channelOff = data.channelEnabled === false
+      const edition = realm === 'global' ? t('wb.realm.global') : t('wb.realm.cn')
+      const connectedAccounts = Array.isArray(data.accounts) ? data.accounts.length : 0
+      return h('article', {
+        className: `ofm_chan compact${connected ? '' : ' off'}${channelOff ? ' off' : ''}`,
+        'data-channel': realm === 'global' ? 'workbuddy-ai' : 'workbuddy',
+        'data-state': channelOff ? 'closed' : connected ? 'connected' : 'disconnected',
+        'data-workbuddy-billing': realm,
+        style: { '--chan-accent': realm === 'global' ? '#7c5cff' : '#2f9e6b' },
+      },
+      h('div', { className: 'ofm_chanhead' },
+        h('span', { className: 'ofm_chanlogo', 'aria-hidden': 'true' }, 'WB'),
+        h('span', { className: 'ofm_chanid' },
+          h('b', null, 'WorkBuddy'),
+          h('span', null, edition)),
+        h('span', { className: 'ofm_chanstate' },
+          h('span', { className: `ofm_dot ${channelOff ? 'err' : connected ? 'ok' : ''}` }),
+          channelOff ? t('chan.state.closed') : connected ? t('chan.state.on') : t('chan.state.off')),
+        h(Switch, {
+          checked: !channelOff,
+          label: t('chan.providerSwitch'),
+          disabled: busy !== '' || state.status !== 'ready',
+          onChange: () => { void toggleChannel() },
+        })),
+      h('p', { className: 'ofm_note' }, realm === 'global' ? t('wb.noteGlobal') : t('wb.noteCn')),
+      h('div', { className: 'ofm_chanmeta' },
+        h('span', null, `${t('chan.meta.accounts')} `, h('b', null, String(connectedAccounts))),
+        h('span', null, `${t('wb.credits')} `, h('b', null, creditsLine)),
+        checkin === null || checkin === undefined
+          ? null
+          : h('span', { className: 'ofm_creditsummary' }, checkinLine),
+        credits?.expiringSoon > 0
+          ? h('span', { className: 'ofm_note' }, t('wb.expiring').replace('{n}', String(credits.expiringSoon)))
+          : null),
+      h('div', { className: 'ofm_directoryactions' },
+        h('span', { className: 'ofm_id' }, realm === 'global' ? 'workbuddy-ai' : 'workbuddy'),
+        h('button', {
+          type: 'button',
+          className: `ofm_btn ${connected || expanded ? 'ghost' : 'primary'}`,
+          disabled: busy === 'login',
+          'aria-expanded': expanded,
+          'aria-controls': `ofm-workbuddy-${realm}`,
+          onClick: () => {
+            if (expanded) { setExpanded(false); return }
+            setExpanded(true)
+            if (!connected) void startLogin()
+          },
+        }, expanded ? t('chan.collapse') : connected ? t('chan.manage') : t('chan.connect'))),
+      expanded ? h('div', { className: 'ofm_directorydetail', id: `ofm-workbuddy-${realm}` },
+        checkin === null || checkin === undefined
+          ? null
+          : h('p', { className: 'ofm_note' }, checkinLine),
+        credits !== null && credits !== undefined && Array.isArray(credits.packages) && credits.packages.length > 0
+          ? h('div', { className: 'ofm_tags' }, credits.packages.slice(0, 6).map((pack, index) => h('span', {
+            key: `${pack.packageName}-${index}`, className: 'ofm_tag',
+          }, `${pack.packageName} ${pack.remain}/${pack.size}`)))
+          : null,
+        h('div', { className: 'ofm_row', style: { flexWrap: 'wrap' } },
+          h('span', { className: 'ofm_note' }, t('wb.accounts')),
+          connectedAccounts > 0
+            ? data.accounts.map(account => h('span', { key: account.id, className: 'ofm_tag' },
+              account.label === '' ? account.id : account.label,
+              h('button', {
+                type: 'button', className: 'ofm_linkbtn', disabled: busy !== '',
+                onClick: () => { void removeAccount(account.id) },
+              }, t('wb.remove'))))
+            : h('span', { className: 'ofm_note' }, t('wb.accountsNone')),
+          h(Button, {
+            kind: 'ghost', disabled: busy !== '' || login !== null, 'aria-busy': busy === 'login' ? 'true' : undefined,
+            onClick: startLogin,
+          }, busy === 'login' ? t('wb.adding') : t('wb.add'))),
+        h('div', { className: 'ofm_row' },
+          h(Button, {
+            kind: 'primary', disabled: busy !== '' || checkin?.todayCheckedIn === true || checkin?.active !== true,
+            onClick: claim,
+          }, busy === 'claim' ? t('wb.claiming') : t('wb.claim')),
+          h(Button, { kind: 'ghost', disabled: busy !== '', onClick: load }, t('wb.refresh')),
+          auto === undefined || auto === null ? null : h('label', { className: 'ofm_note', style: { display: 'inline-flex', alignItems: 'center', gap: 8 } },
+            h(Switch, { checked: auto.enabled === true, disabled: busy !== '', label: t('wb.auto'), onChange: () => { void setAuto(auto.enabled !== true) } }),
+            t('wb.auto')),
+          h('span', { className: 'ofm_note' },
+            auto?.lastResult === '' || auto?.lastResult === undefined
+              ? t('wb.lastNever')
+              : t('wb.last').replace('{result}', auto.lastResult))),
+        h('p', { className: 'ofm_note' }, t('wb.autoHint')),
+        notice === '' ? null : h('p', { className: 'ofm_note' }, notice)) : null)
     }
 
     /**

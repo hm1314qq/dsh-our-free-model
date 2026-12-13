@@ -4,13 +4,13 @@ import { DISCLAIMER_VERSION } from '../../../src/disclaimer.js'
 export const DISCLAIMER_EN = Object.freeze({
   version: DISCLAIMER_VERSION,
   title: 'Usage notes and disclaimer',
-  subtitle: 'The channels this plugin does not offer, and the limits of responsibility you should know about',
+  subtitle: 'The channel this plugin does not offer, and the limits of responsibility you should know about',
   intro: 'This plugin is a personal learning and technical-research project for studying model gateways, protocol adaptation and local routing. It is provided "as is" and is not a commercial service or product commitment.',
   sections: Object.freeze([
     {
       id: 'excluded',
-      heading: 'These three channels are not provided',
-      body: 'This plugin neither bundles nor offers WorkBuddy China (workbuddy, also known as CodeBuddy), WorkBuddy International (workbuddy-ai), or Huawei Cloud MaaS (huaweicloud, including Token Plan). All three are removed on both the plugin and desktop sides: they never appear in the channel list, presets, sign-in entry points, plugin marketplace, or model catalog, and they cannot be enabled by importing a configuration or installing a third-party plugin. Their absence from the catalog is not a fault but a deliberate decision by this project; future updates will not reintroduce them.',
+      heading: 'This channel is not provided',
+      body: 'This plugin neither bundles nor offers Huawei Cloud MaaS (huaweicloud, including Token Plan). It is removed on both the plugin and desktop sides: it never appears in the channel list, presets, sign-in entry points, plugin marketplace, or model catalog, and it cannot be enabled by importing a configuration or installing a third-party plugin. Its absence from the catalog is not a fault but a deliberate decision by this project; future updates will not reintroduce it. WorkBuddy is now served by this plugin\'s own channel: it reads the sign-in you already have in the local WorkBuddy desktop app and calls the upstream directly, without a third-party plugin.',
     },
     {
       id: 'responsibility',

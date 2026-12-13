@@ -54,6 +54,19 @@ import { egressFetch } from './egress.js'
 import { canAutoRouteLocal, localDirectFetch, managedLocalAt } from './local-models.js'
 import { chatEndpoint, defaultHeaders, getProvider, modelsEndpoint, providerModelId } from './providers/index.js'
 import { displayModelName } from './catalog.js'
+import {
+  fetchWorkBuddyModels,
+  isWorkBuddyProvider,
+  loadWorkBuddyCredential,
+  prepareWorkBuddyBody,
+  workbuddyBase,
+  workbuddyChatHeaders,
+  workbuddyChatUrl,
+  workbuddyCommonHeaders,
+  workbuddyModelsUrl,
+  workbuddyProviderRealm,
+  workbuddyRegion,
+} from './workbuddy.js'
 
 /** The channel tag every aggregate row carries, the way EAC and Kilo rows do. */
 export const AGGREGATE_CHANNEL = 'aggregate'
@@ -141,6 +154,11 @@ function effectiveModelsUrl(provider, setting) {
  */
 function effectiveChatUrl(provider, setting) {
   const override = text(setting?.baseUrl).replace(/\/+$/, '')
+  // WorkBuddy's chat lives under `/v2`, not under the format's usual suffix.
+  if (isWorkBuddyProvider(provider.id)) {
+    const base = override !== '' ? override : text(provider.baseUrl).replace(/\/+$/, '')
+    return base === '' ? null : `${base}/v2/chat/completions`
+  }
   const declared = chatEndpoint(provider)
   if (declared !== null) {
     const registryBase = text(provider.baseUrl).replace(/\/+$/, '')
@@ -279,9 +297,10 @@ export function isAggregateEntry(entry) {
  *
  * @param {object} config - the plugin settings' `aggregate` section
  * @param {string} providerId - a registry provider id
+ * @param {object} [native] - the preloaded local credential for a native channel
  * @returns {{providerId:string, provider:object, apiKey:string, baseUrl:string, format:string, wire:string, chatUrl:string, modelsUrl:string|null, headers:Record<string,string>, managedLocal:boolean}}
  */
-export function resolveProvider(config, providerId) {
+export function resolveProvider(config, providerId, native) {
   const id = text(providerId)
   const provider = id === '' ? null : getProvider(id)
   if (provider === null) {
@@ -297,6 +316,26 @@ export function resolveProvider(config, providerId) {
   const apiKey = text(setting?.apiKey)
   if (provider.auth.kind === 'apiKey' && apiKey === '') {
     throw new UpstreamError(`"${provider.name}" needs an API key: paste one in the aggregate settings (the provider issues them at ${provider.auth.url})`, CODE.credential)
+  }
+  // A native channel authenticates with a credential discovered on this machine,
+  // not with a pasted key. The caller loads it first and hands it in.
+  if (isWorkBuddyProvider(provider.id)) {
+    const credential = native?.credential
+    if (credential === undefined) {
+      throw new UpstreamError(native?.error ?? 'WorkBuddy: no local account is available', CODE.credential)
+    }
+    return {
+      providerId: provider.id,
+      provider,
+      apiKey: credential.accessToken,
+      baseUrl: workbuddyBase(credential),
+      format: provider.format,
+      wire: WIRE_BY_FORMAT[provider.format],
+      chatUrl: workbuddyChatUrl(credential),
+      modelsUrl: workbuddyModelsUrl(credential),
+      managedLocal: false,
+      headers: { ...workbuddyCommonHeaders(credential), 'content-type': 'application/json' },
+    }
   }
   const base = effectiveBaseUrl(provider, setting)
   const managed = managedLocalAt(provider.id, setting, base)
@@ -388,6 +427,11 @@ function retryAfterMs(response) {
  * the Kilo channel's roster already follows.
  */
 export async function fetchProviderModels(config, providerId, { signal, timeoutMs = LISTING_TIMEOUT_MS } = {}) {
+  if (isWorkBuddyProvider(text(providerId))) {
+    const native = await loadWorkBuddyCredential({ signal, realm: workbuddyProviderRealm(text(providerId)) })
+    if (native.credential === undefined) return null
+    return fetchWorkBuddyModels(native.credential, { signal, timeoutMs })
+  }
   let resolved
   try { resolved = resolveProvider(config, providerId) } catch { return null }
   if (resolved.modelsUrl === null) return null
@@ -432,6 +476,17 @@ export async function fetchProviderModels(config, providerId, { signal, timeoutM
  * @returns {Promise<{ok:boolean, status:number, message:string, modelCount?:number}>}
  */
 export async function testProvider(config, providerId, { signal, timeoutMs = LISTING_TIMEOUT_MS } = {}) {
+  if (isWorkBuddyProvider(text(providerId))) {
+    const native = await loadWorkBuddyCredential({ signal, realm: workbuddyProviderRealm(text(providerId)) })
+    if (native.credential === undefined) {
+      return { ok: false, status: 0, message: native.error ?? 'WorkBuddy: no account is available' }
+    }
+    const ids = await fetchWorkBuddyModels(native.credential, { signal, timeoutMs })
+    if (ids === null) {
+      return { ok: false, status: 0, message: `本机账号已读取（${native.label}），但模型列表读取失败` }
+    }
+    return { ok: true, status: 200, message: `${native.label}：已读取 ${ids.length} 个模型`, modelCount: ids.length }
+  }
   let resolved
   try {
     resolved = resolveProvider(config, providerId)
@@ -540,7 +595,11 @@ function modelIdsFrom(payload) {
  * @returns {Promise<{status:number}>}
  */
 export async function postAggregateStreamed({ config, providerId, modelId, body, session, signal, onData, timeoutMs = TURN_TIMEOUT_MS }) {
-  const resolved = resolveProvider(config, providerId)
+  const workbuddy = isWorkBuddyProvider(text(providerId))
+  const native = workbuddy
+    ? await loadWorkBuddyCredential({ signal, realm: workbuddyProviderRealm(text(providerId)) })
+    : undefined
+  const resolved = resolveProvider(config, providerId, native)
   const model = text(modelId)
   let outbound = body
   if (typeof outbound === 'string' && model !== '') {
@@ -548,17 +607,22 @@ export async function postAggregateStreamed({ config, providerId, modelId, body,
     catch { throw new UpstreamError('aggregate request body is not valid JSON', CODE.client) }
     if (!isRecord(outbound)) throw new UpstreamError('aggregate request body must be a JSON object', CODE.client)
   }
-  const bodyText = typeof outbound === 'string' ? outbound
+  const plain = typeof outbound === 'string' ? outbound
     : JSON.stringify({ ...outbound, ...(model === '' ? {} : { model }), stream: true })
+  const bodyText = workbuddy
+    ? prepareWorkBuddyBody(plain, workbuddyRegion(native.credential))
+    : plain
   return postCompatibleStreamed({
     url: resolved.chatUrl,
-    headers: {
-      ...resolved.headers,
-      // The provider's gateway either ignores this or uses it to keep this
-      // conversation's state separate from concurrent ones on the same key —
-      // the free lane's session dimension, without its fingerprint family.
-      ...(text(session) === '' ? {} : { 'x-session-id': text(session) }),
-    },
+    headers: workbuddy
+      ? workbuddyChatHeaders(native.credential, session)
+      : {
+        ...resolved.headers,
+        // The provider's gateway either ignores this or uses it to keep this
+        // conversation's state separate from concurrent ones on the same key —
+        // the free lane's session dimension, without its fingerprint family.
+        ...(text(session) === '' ? {} : { 'x-session-id': text(session) }),
+      },
     body: bodyText,
     model,
     wire: resolved.wire,
@@ -595,24 +659,45 @@ export async function postAggregateStreamed({ config, providerId, modelId, body,
  * @param {string} [options.label] - the lane name in error messages
  * @param {typeof egressFetch} [options.fetch] - transport selected by the lane resolver
  */
+/**
+ * Failures that happen before a single byte reaches the server: DNS, refused
+ * or unreachable connections, a connect timeout, and the TLS handshake being
+ * cut before it finished. A retry on these cannot spend tokens twice, which is
+ * why they are the only transport failures this lane retries.
+ *
+ * The TLS case is the one that prompted this: a pooled keep-alive socket the
+ * server had already closed gives `ECONNRESET` before the handshake, and the
+ * next attempt on a fresh socket succeeds.
+ */
+function connectStageFailure(error) {
+  const text = `${error?.message ?? error} ${error?.cause?.code ?? ''} ${error?.cause?.message ?? ''}`
+  return /before secure TLS connection was established|ECONNRESET/i.test(text)
+}
+
 export async function postCompatibleStreamed({ url, headers, body, model = '', wire = 'chat', signal, onData, timeoutMs = TURN_TIMEOUT_MS, secret = '', label = 'the provider', fetch = egressFetch }) {
   let response
-  try {
-    response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        ...headers,
-        accept: 'text/event-stream',
-      },
-      body,
-      redirect: 'error',
-      signal,
-    })
-  } catch (error) {
-    if (signal?.aborted === true || error?.name === 'AbortError') throw new UpstreamError('request aborted', CODE.aborted)
-    throw new UpstreamError(
-      `model request to ${label} failed: ${redact(error?.message ?? error, secret)}${transportCause(error)}`,
-      CODE.transport)
+  for (let attempt = 0; response === undefined; attempt += 1) {
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          ...headers,
+          accept: 'text/event-stream',
+        },
+        body,
+        redirect: 'error',
+        signal,
+      })
+    } catch (error) {
+      if (signal?.aborted === true || error?.name === 'AbortError') throw new UpstreamError('request aborted', CODE.aborted)
+      if (attempt === 0 && connectStageFailure(error)) {
+        await new Promise(resolve => setTimeout(resolve, 120))
+        continue
+      }
+      throw new UpstreamError(
+        `model request to ${label} failed: ${redact(error?.message ?? error, secret)}${transportCause(error)}`,
+        CODE.transport)
+    }
   }
 
   const setRetry = retryAfterMs(response)

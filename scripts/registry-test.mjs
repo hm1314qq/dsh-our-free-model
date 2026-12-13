@@ -49,9 +49,9 @@ const raw = fs.readFileSync(path.join(repo, 'src/providers/registry.json'), 'utf
 // The `free` category is empty on purpose: OpenCode's keyless pool needs a
 // per-request fingerprint the aggregate transport cannot carry, so it is not a
 // row here (see README's aggregate section) — the free lane serves it instead.
-const EXPECTED_PROVIDERS = 77
-const EXPECTED_BY_CATEGORY = { apikey: 61, 'free-tier': 10, local: 4, oauth: 2 }
-const EXPECTED_MODELS = 518
+const EXPECTED_PROVIDERS = 79
+const EXPECTED_BY_CATEGORY = { apikey: 61, 'free-tier': 10, local: 6, oauth: 2 }
+const EXPECTED_MODELS = 560
 const FLEETRELAY_MODELS = ['deepseek-v4.1-flash-free', 'gpt-6-astra']
 
 const byCategory = {}
@@ -341,7 +341,7 @@ check('listProviders filters by category, format and auth kind', () => {
   const messages = listProviders({ format: 'anthropic-messages' })
   assert.deepEqual(messages.map(provider => provider.id).sort(), ['anthropic', 'glm', 'minimax-cn'])
   const keyless = listProviders({ authKind: 'none' })
-  assert.deepEqual(keyless.map(provider => provider.id).sort(), ['llamacpp', 'lmstudio', 'ollama'])
+  assert.deepEqual(keyless.map(provider => provider.id).sort(), ['llamacpp', 'lmstudio', 'ollama', 'workbuddy', 'workbuddy-ai'])
   const oauth = listProviders({ authKind: 'oauth' })
   assert.deepEqual(oauth.map(provider => provider.id).sort(), ['github_copilot', 'openai'])
   const adc = listProviders({ authKind: 'adc' })

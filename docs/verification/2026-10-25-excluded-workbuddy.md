@@ -1,5 +1,12 @@
 # Excluded account channels: WorkBuddy and Huawei Cloud
 
+> **Superseded for WorkBuddy on 2026-12-11.** The product now ships a native
+> WorkBuddy channel (`src/workbuddy.js`, `src/workbuddy-at-rest.js`): it reads the
+> desktop app's own sign-in document and talks to the vendor gateway directly,
+> so no community plugin impersonates the desktop client. The engine market still
+> refuses WorkBuddy/CodeBuddy community plugins. Huawei Cloud is unchanged. The
+> record below describes the earlier state and is kept as history.
+
 Status: **enforced at this application's management boundary on both surfaces
 (plugin and desktop); engine regression, the policy suite and the turn-accounting
 suite pass.** This is a product exclusion, not a defect report about the upstream

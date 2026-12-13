@@ -4958,6 +4958,336 @@
     "baseUrlOverrideEnv": "OLLAMA_BASE_URL"
   },
   {
+    "id": "workbuddy",
+    "name": "WorkBuddy 国内版",
+    "category": "local",
+    "auth": {
+      "kind": "none",
+      "env": null,
+      "url": null
+    },
+    "baseUrl": "https://copilot.tencent.com",
+    "format": "openai-chat",
+    "models": [
+      {
+        "id": "auto",
+        "name": "Auto",
+        "contextWindow": 256000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy4std",
+        "name": "Hy4",
+        "contextWindow": 960000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy4flash",
+        "name": "Hy4 flash",
+        "contextWindow": 960000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy4flash-free",
+        "name": "Hy4 flash",
+        "contextWindow": 960000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy4-preview",
+        "name": "Hy4 preview",
+        "contextWindow": 960000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy3",
+        "name": "Hy3",
+        "contextWindow": 192000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy3-x",
+        "name": "Hy3",
+        "contextWindow": 192000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "space-bunny",
+        "name": "Space-Bunny",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "deepseek-v4.1-flash",
+        "name": "Deepseek-V4.1-Flash",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "deepseek-v4-pro",
+        "name": "Deepseek-V4-Pro",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "deepseek-v4-flash",
+        "name": "DeepSeek-V4-Flash",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "glm-5.3",
+        "name": "GLM-5.3",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "glm-5.3-flash",
+        "name": "GLM-5.3-Flash",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "glm-5.2",
+        "name": "GLM-5.2",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "glm-5.1",
+        "name": "GLM-5.1",
+        "contextWindow": 200000,
+        "vision": false,
+        "reasoning": null
+      },
+      {
+        "id": "glm-5v-turbo",
+        "name": "GLM-5v-Turbo",
+        "contextWindow": 200000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "kimi-k3-1",
+        "name": "Kimi-K3",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "kimi-k2.8-preview",
+        "name": "Kimi-K2.8-Preview",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "kimi-k2.7",
+        "name": "Kimi-K2.7-Code",
+        "contextWindow": 256000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "kimi-k2.6",
+        "name": "Kimi-K2.6",
+        "contextWindow": 256000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "minimax-m3",
+        "name": "MiniMax-M3",
+        "contextWindow": 512000,
+        "vision": true,
+        "reasoning": null
+      }
+    ],
+    "notes": "读取本机 WorkBuddy 桌面 App 的登录态，也可在插件里用浏览器登录添加账号；国内版走 copilot.tencent.com。",
+    "website": "https://www.workbuddy.ai/",
+    "local": true,
+    "source": "custom"
+  },
+  {
+    "id": "workbuddy-ai",
+    "name": "WorkBuddy 国际版",
+    "category": "local",
+    "auth": {
+      "kind": "none",
+      "env": null,
+      "url": null
+    },
+    "baseUrl": "https://www.workbuddy.ai",
+    "format": "openai-chat",
+    "models": [
+      {
+        "id": "auto",
+        "name": "Auto",
+        "contextWindow": 256000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy4std",
+        "name": "Hy4",
+        "contextWindow": 960000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy4flash",
+        "name": "Hy4 flash",
+        "contextWindow": 960000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy4flash-free",
+        "name": "Hy4 flash",
+        "contextWindow": 960000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy4-preview",
+        "name": "Hy4 preview",
+        "contextWindow": 960000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy3",
+        "name": "Hy3",
+        "contextWindow": 192000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "hy3-x",
+        "name": "Hy3",
+        "contextWindow": 192000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "space-bunny",
+        "name": "Space-Bunny",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "deepseek-v4.1-flash",
+        "name": "Deepseek-V4.1-Flash",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "deepseek-v4-pro",
+        "name": "Deepseek-V4-Pro",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "deepseek-v4-flash",
+        "name": "DeepSeek-V4-Flash",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "glm-5.3",
+        "name": "GLM-5.3",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "glm-5.3-flash",
+        "name": "GLM-5.3-Flash",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "glm-5.2",
+        "name": "GLM-5.2",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "glm-5.1",
+        "name": "GLM-5.1",
+        "contextWindow": 200000,
+        "vision": false,
+        "reasoning": null
+      },
+      {
+        "id": "glm-5v-turbo",
+        "name": "GLM-5v-Turbo",
+        "contextWindow": 200000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "kimi-k3-1",
+        "name": "Kimi-K3",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "kimi-k2.8-preview",
+        "name": "Kimi-K2.8-Preview",
+        "contextWindow": 1000000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "kimi-k2.7",
+        "name": "Kimi-K2.7-Code",
+        "contextWindow": 256000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "kimi-k2.6",
+        "name": "Kimi-K2.6",
+        "contextWindow": 256000,
+        "vision": true,
+        "reasoning": null
+      },
+      {
+        "id": "minimax-m3",
+        "name": "MiniMax-M3",
+        "contextWindow": 512000,
+        "vision": true,
+        "reasoning": null
+      }
+    ],
+    "notes": "国际版 WorkBuddy：用浏览器登录添加账号，也可读取桌面 App 的国际版登录态；走 www.workbuddy.ai。",
+    "website": "https://www.workbuddy.ai/",
+    "local": true,
+    "source": "custom"
+  },
+  {
     "id": "github_copilot",
     "name": "GitHub Copilot",
     "category": "oauth",

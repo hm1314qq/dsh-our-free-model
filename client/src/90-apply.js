@@ -154,6 +154,23 @@
         return () => {}
       }, 'our-free-model: reload notice')
 
+      // The plugin as a first-class sidebar page, the way the host's own
+      // Schedule page is one: a `main` panel plus its sidebar icon. The
+      // settings section below stays, because users reach both places.
+      ctx.slots.inject('main', () => ctx.slots.register({
+        name: 'main',
+        key: 'our-free-model',
+        locale: NS,
+      }, props => h(SettingsPage, { ...props, locale: localeTag(ctx), ctx })))
+
+      ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+        name: 'sidebar.panellist',
+        id: 'our-free-model',
+        order: 20,
+        locale: NS,
+        label: () => t('nav'),
+      }, OurFreeModelIcon))
+
       ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section',
         id: 'our-free-model',
@@ -204,4 +221,18 @@
       }, [ack, acknowledged, complete])
       if (ack === undefined || acknowledged) return null
       return h(Announcement, { t, complete, openSection, page, setPage, summary, acknowledged: false })
+    }
+
+    /**
+     * The sidebar icon for this plugin's page.
+     *
+     * The host sizes it and paints it in `currentColor`, so the mark is one
+     * stroked path and follows the sidebar's active and hover colours.
+     */
+    function OurFreeModelIcon({ size }) {
+      const px = typeof size === 'number' ? size : 18
+      return h('svg', {
+        width: px, height: px, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true',
+      }, h('path', { d: 'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z' }))
     }

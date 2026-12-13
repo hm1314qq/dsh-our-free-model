@@ -1904,10 +1904,11 @@
 }
 .ofm_root .ofm_navgroups{
   position:relative;z-index:1;display:flex;flex-wrap:nowrap;align-items:center;gap:2px;
-  padding:2px;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;
+  padding:2px 2px 4px;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin;
   border:0;border-radius:999px;background:transparent;box-shadow:none;
 }
-.ofm_root .ofm_navgroups::-webkit-scrollbar{display:none}
+.ofm_root .ofm_navgroups::-webkit-scrollbar{height:6px}
+.ofm_root .ofm_navgroups::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 32%,transparent);border-radius:99px}
 .ofm_root .ofm_navgroup{
   position:relative;z-index:1;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;
   font:inherit;font-size:12px;font-weight:600;
@@ -2139,6 +2140,88 @@
   .ofm_root .ofm_cmdscrim,.ofm_root .ofm_cmdscrim *{
     animation:none!important;transition:none!important;
   }
+}
+/* ── 宿主外壳：左导航宽度与滚动条 ────────────────────────────────────────
+   这两件事宿主都做成了内联样式或哈希类，而且刻意把滚动条关掉了，插件原先
+   没有任何非 ofm_ 选择器，所以下面这段是刻意的外壳覆盖，改动限定在极小面：
+   - 列宽来自 AppFrame 的内联 grid-template-columns（默认 layoutInfo.sidebar
+     =280，区间 264–420），宿主没有公开的宽度设置，LayoutController 也没有
+     setter。这里只在“无右栏 + 侧栏展开 + 非抽屉”这个默认状态把首列固定为
+     360px，另外两条轨道按宿主自身算式复刻（右栏为 0 时第三轨恒为 0），
+     中心列仍是 1fr，因此不会溢出或裁切；右栏打开时完全交回宿主布局，
+     以免挤掉右栏或破坏其拖拽调宽。
+   - 侧栏滚动视口被两层规则关掉了滚动条：展开态 scrollbar-width:none 加
+     ::-webkit-scrollbar{display:none}，指针不在侧栏时 quietBars 还会把
+     --dsh-scrollbar-thumb 置为 transparent。视口带 data-sidebar-scrollport
+     稳定钩子（只在展开态存在，折叠导轨不受影响），在这里重新绑定变量并
+     恢复一条常显的细滚动条。
+   宽度规则用的哈希类名取自当前宿主版本的 AppFrame.module.css；宿主改名的
+   话这段会静默失效退回宿主默认宽度，滚动条这段依赖 data-* 钩子仍然有效。
+
+   1024px 是宿主自己的窄屏分界（SIDEBAR_AUTO_COLLAPSE）：以下由宿主切到
+   抽屉/窄屏分支，留给它自己处理，免得 360px 在 800px 窗口里把中心列挤爆。 */
+@media (min-width:1024px){
+  .mP3x-q_frame[data-rightbar-collapsed]:not([data-sidebar-collapsed]):not([data-sidebar-drawer]){
+    grid-template-columns:360px minmax(0px,1fr) 0!important;
+  }
+  /* 首列已被固定，宿主手柄的内联 left 仍指向 280px：留着只会让光标在内容
+     中间给出 col-resize 且拖动无效，所以在这个状态下收起手柄。 */
+  .mP3x-q_frame[data-rightbar-collapsed]:not([data-sidebar-collapsed]):not([data-sidebar-drawer])
+    .mP3x-q_handle[data-side='sidebar']{
+    display:none!important;
+  }
+  /* 侧栏根节点也自带一份内联 width（等于 cols.sidebar），只改网格轨道的话
+     内容仍按 280px 排布，右侧会留下一条空白、滚动条也停在中间。这里同步钉到
+     360px，让内容、滚动条和列边界重新对齐。折叠态（collapsed）由上面的
+     :not 排除，导轨宽度不受影响。 */
+  .mP3x-q_frame[data-rightbar-collapsed]:not([data-sidebar-collapsed]):not([data-sidebar-drawer])
+    .mP3x-q_sidebarCol .wtg9ga_root{
+    width:360px!important;
+  }
+}
+/* 只走标准属性这一条路径：宿主注释里实测过，一旦 scrollbar-width 不是 auto，
+   Chromium 会丢弃该元素所有 ::-webkit-scrollbar* 规则，两条都写等于白写。
+   这里同时压过宿主的 scrollbar-width:none 与 quietBars 的透明 thumb 变量。 */
+[data-sidebar-scrollport]{
+  --dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l1);
+  --dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l1);
+  scrollbar-width:thin!important;
+  scrollbar-color:var(--dsh-scrollbar-thumb) transparent!important;
+}
+
+/* ── 主面板页面：撑满高度并自带滚动 ──────────────────────────────────────
+   宿主把 main 槽位渲染进 .mainPanel（flex:1;min-height:0），而 .centerCol 是
+   overflow:hidden，但两者都没有滚动容器——宿主自己的整页（插件管理页）是
+   「外层 height:100% + 内层 flex:1/min-height:0/overflow-y:auto」自己滚。
+   我们的页面根 .ofm_root 原本既没有高度也没有滚动，整页比视口高时下半截
+   就被裁掉：没有滚动条，也滚不动（免费模型页的「批量可见性」和渠道卡片
+   正是这样消失的）。
+   槽位锚点是 div[data-slot="main"] 且 display:contents，所以 .ofm_root 实际
+   是 .mainPanel 的直接子项，可以直接用 flex 吃掉它的高度。这里让 .ofm_root
+   自己当滚动视口；只限定 main 槽位，设置页（settings.section，由宿主自己滚）
+   不受影响。内边距同时补上：原先内容直接贴窗口边缘，左右顶到边框。 */
+[data-slot="main"] > .ofm_root,
+[data-slot="main"] > .ofm_root.ofm_shell{
+  /* .mainPanel 是纵向 flex：flex:1 + min-height:0 拿高度比百分比高度稳
+     （锚点 display:contents 不产生盒子，.ofm_root 直接就是它的 flex 项）。 */
+  flex:1 1 auto;
+  height:100%;
+  max-height:100%;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  /* 滚动条占位：窗口收窄或滚动条出现时内容不横向跳一下。 */
+  scrollbar-gutter:stable;
+  /* 滚动容器自己铺满整列，滚动条才贴在窗口右侧；如果跟着内容宽度
+     （1080/1120）走，滚动条会停在内容边上，看着还是错位。
+     内容宽度由左右内边距收在 1120 以内并居中。 */
+  width:100%;
+  max-width:none;
+  box-sizing:border-box;
+  padding:clamp(14px,1.6vw,24px) max(20px, calc((100% - 1120px) / 2)) 28px;
+  /* 页头是 sticky 胶囊导航，留出它吸顶时不压住正文的滚动内距。 */
+  scroll-padding-top:8px;
 }
 `
 

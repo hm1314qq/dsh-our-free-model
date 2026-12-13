@@ -1,31 +1,36 @@
 /**
- * Account channels this build does not offer.
+ * Account channels the engine's own market does not offer, plus the narrower
+ * set that the product's channel directory refuses outright.
  *
- * WorkBuddy is sold under two names and ships in two builds: the China build
- * ("workbuddy", also marketed as CodeBuddy) and the international build
- * ("workbuddy-ai"). Neither is offered: the community plugin that serves them
- * signs requests as WorkBuddy's own desktop client, which is a risk this
- * product will not carry. The engine is a pinned binary whose plugin market is
- * fetched at run time, so the exclusion is enforced here, at the management
- * boundary this application owns, rather than in the engine.
+ * WorkBuddy is offered natively since 2026-12: `src/workbuddy.js` reads the
+ * local desktop sign-in and speaks the upstream protocol itself. The community
+ * plugin that serves the same vendor is still hidden from the engine market and
+ * refused as an install, because it signs requests as WorkBuddy's own desktop
+ * client — the risk this product avoided. The native channel replaces that way
+ * in; it does not re-open the third-party one.
  *
- * Huawei Cloud MaaS ("huaweicloud", its Token Plan preset) is likewise not
- * offered: this build carries no Huawei channel, and the engine's pinned preset
+ * Huawei Cloud MaaS ("huaweicloud", its Token Plan preset) is not offered at
+ * all: this build carries no Huawei channel, and the engine's pinned preset
  * list is the one surface that would otherwise reintroduce it.
- *
- * A channel is denied by its subscription id, by the preset that names it, by
- * the package that serves it, and by any name carrying one of the aliases below
- * — a third-party plugin can sign in to the same provider under any package
- * name, and the China build is listed under "CodeBuddy" as often as under
- * "WorkBuddy".
  */
 
 const DENIED_IDS = new Set(['workbuddy', 'workbuddy-ai', 'huaweicloud', 'codebuddy', 'codebuddy-cn', 'codearts'])
 // Aliases, not a product name filter: every spelling a package, preset, agent
-// or provider row could carry for one of these channels. "CodeArts" is Huawei
+// or provider row could carry for one of these vendors. "CodeArts" is Huawei
 // Cloud's own coding plan, served by a community plugin rather than a preset.
 const DENIED_TEXT = /workbuddy|codebuddy|huaweicloud|huawei[\s-]*cloud|modelarts|codearts|华为云|码道/i
-export const POLICY_REFUSED = 'WorkBuddy and Huawei Cloud are not offered by this build'
+export const POLICY_REFUSED = 'The WorkBuddy and Huawei Cloud plugins are not offered by this build'
+
+/**
+ * Channels the product's own directory refuses.
+ *
+ * Narrower than {@link DENIED_IDS} on purpose: WorkBuddy is now a native
+ * channel served by `src/workbuddy.js`, so the directory must list it even
+ * though the engine market keeps the community plugin out. Huawei Cloud stays
+ * refused on both surfaces.
+ */
+const CHANNEL_DENIED_IDS = new Set(['huaweicloud', 'codearts'])
+const CHANNEL_DENIED_TEXT = /huaweicloud|huawei[\s-]*cloud|modelarts|codearts|华为云|码道/i
 
 /**
  * Whether an account channel is excluded from this build. Both the embedded
@@ -34,7 +39,10 @@ export const POLICY_REFUSED = 'WorkBuddy and Huawei Cloud are not offered by thi
  * disagree about which channels this product offers.
  */
 export function isDeniedChannel(id, text) {
-  return deniedId(id) || deniedText(text) || deniedText(id)
+  const channelId = typeof id === 'string'
+    ? CHANNEL_DENIED_IDS.has(idOf(id)) : false
+  const channelText = value => typeof value === 'string' && CHANNEL_DENIED_TEXT.test(value)
+  return channelId || channelText(text) || channelText(id)
 }
 
 function idOf(value) {

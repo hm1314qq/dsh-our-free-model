@@ -10,7 +10,9 @@ This project has ten account channels: LobsterAI (Youdao), Qoder, Qoder CN, TRAE
 
 ## Additional account-channel candidates in the comparison matrix
 
-The public Agent2Providers matrix also names WorkBuddy (domestic and international), CatPaw, AutoClaw (domestic and international), Qianwen Work (domestic), Accio (domestic and international), CodeArts, KukuAI, MonkeyCode (domestic and international), Command Code, Antigravity, OfficeAce, OrcaTerm, ModelScope account plans, AtomCode, Doubao Work, Kiro, AStudio, and a ZCode international variant. Its notes describe Qianwen Work international as hidden/blocked. Edition-level parity for Cline and Qoder also needs direct verification.
+The public Agent2Providers matrix also names CatPaw, AutoClaw (domestic and international), Qianwen Work (domestic), Accio (domestic and international), CodeArts, KukuAI, MonkeyCode (domestic and international), Command Code, Antigravity, OfficeAce, OrcaTerm, ModelScope account plans, AtomCode, Doubao Work, Kiro, AStudio, and a ZCode international variant. Its notes describe Qianwen Work international as hidden/blocked. Edition-level parity for Cline and Qoder also needs direct verification.
+
+WorkBuddy (domestic and international) is now covered by a native channel: `src/workbuddy.js` reads the desktop app's local sign-in document (plain or `$wbEncrypted`, decrypted with the app's own at-rest key via `src/workbuddy-at-rest.js`) and talks to `copilot.tencent.com` / `workbuddy.ai` directly. It is a product channel, not a port of any community plugin; the engine market still refuses community WorkBuddy/CodeBuddy plugins because they spoof the desktop client.
 
 These are account-product candidates only. The comparison repository's support matrix does not establish a third-party API, OAuth grant, or redistribution permission for their account endpoints. We therefore do not implement those sign-in flows from the comparison code. They can be added when the relevant vendor documents an integration contract or supplies an approved partner interface.
 

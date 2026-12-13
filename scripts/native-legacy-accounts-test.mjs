@@ -63,7 +63,7 @@ async function fixture(t, { rows = oldRows(), readOverride, failAfterCommit = fa
   }
 }
 test('selected source is read-only; dry-run validates package mappings and excluded identities without reading their credential', async t => {
-  const f = await fixture(t, { rows: [...oldRows(), { id: 'denied-old', provider: 'workbuddy', credentialRef: 'denied' }, { id: 'unsupported-old', provider: 'codex', credentialRef: 'unsupported' }] })
+  const f = await fixture(t, { rows: [...oldRows(), { id: 'denied-old', provider: 'huaweicloud', credentialRef: 'denied' }, { id: 'unsupported-old', provider: 'codex', credentialRef: 'unsupported' }] })
   await assert.rejects(f.migration.dryRun({ selections: selected('qoder') }, {}), { code: 'LEGACY_OWNER_REQUIRED' })
   const result = await f.migration.dryRun({ selections: [...selected('qoder', 'trae', 'zcode'), { sourceId: 'ofm-accounts', accountId: 'denied-old' }, { sourceId: 'ofm-accounts', accountId: 'unsupported-old' }] }, owner)
   assert.deepEqual(result.items.map(row => row.status), ['ready', 'ready', 'ready', 'excluded', 'unsupported'])

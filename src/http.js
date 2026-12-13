@@ -91,7 +91,17 @@ export function transportCause(error) {
 export function classifyFailure(status, payload, retryAfterMs) {
   const error = payload?.error ?? payload ?? {}
   const type = typeof error.type === 'string' ? error.type : ''
-  const raw = typeof error.message === 'string' ? error.message : `upstream HTTP ${status}`
+  // Some gateways put the human reason one level down, under `error.data`
+  // (`{ error: { data: { code, msg } } }`, WorkBuddy's shape). Reading only
+  // `error.message` left those refusals as "upstream HTTP 429", which hid a
+  // spent balance behind a rate-limit label and invited a retry that cannot
+  // help.
+  const data = error?.data !== null && typeof error?.data === 'object' ? error.data : undefined
+  const nested = [data?.msg, data?.message].find(value => typeof value === 'string' && value !== '') ?? ''
+  const raw = typeof error.message === 'string' && error.message !== ''
+    ? error.message
+    : nested !== '' ? nested : `upstream HTTP ${status}`
+  const errorCode = error.code ?? data?.code
   // A front proxy (the free lane's CDN, the co-paid lane's WAF) answers hard
   // failures with a whole HTML error page. The status alone misfiles it — a
   // WAF's 403 is not a bad credential, its 413 is not a request the user can
@@ -120,7 +130,19 @@ export function classifyFailure(status, payload, retryAfterMs) {
   if (type === 'RegionError' || /not available in your country|region/i.test(flat)) {
     return new UpstreamError(message, CODE.region, { status, type })
   }
-  if (type !== 'permission_error' && (type === 'insufficient_quota' || error.code === 'insufficient_quota')) {
+  // A spent allowance is not a rate limit: no amount of waiting restores it,
+  // and treating it as RATE_LIMIT starts a retry or an account rotation that
+  // spends the same refusal again. Only credits, a balance, or a billing plan
+  // name that state. The word "quota" alone does not: a per-minute limit says
+  // "quota" too, and calling that exhausted would stop a retry that would work
+  // a minute later. WorkBuddy's numeric code (14018, number or string) is read
+  // as well, because its English wording may change.
+  const exhaustedCode = String(errorCode ?? '').toLowerCase()
+  const exhausted = type === 'insufficient_quota'
+    || exhaustedCode === 'insufficient_quota'
+    || exhaustedCode === '14018'
+    || /credits? (?:are |have been )?exhausted|insufficient (?:credits?|balance|funds)|out of credits|plan and billing|额度(?:不足|已用完|已耗尽)|余额不足/i.test(flat)
+  if (type !== 'permission_error' && exhausted) {
     return new UpstreamError(message, CODE.exhausted, { status, type })
   }
   if (type !== 'permission_error' && (status === 429 || type === 'FreeUsageLimitError' || /usage limit|rate limit/i.test(flat))) {

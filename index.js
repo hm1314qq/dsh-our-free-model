@@ -63,6 +63,10 @@ import { CAVEMAN_LEVELS, PONYTAIL_LEVELS } from './src/token-saver.js'
 import { probeHeadroom } from './src/token-saver/headroom.js'
 import { OPTIMIZATIONS } from './src/local-optimize.js'
 import { createModelRuntime, createRuntimeStores, openAiMediaRows } from './src/core.js'
+import { loadWorkBuddyCredential, setWorkBuddyAccountPool } from './src/workbuddy.js'
+import { pollWorkBuddyLogin, startWorkBuddyLogin } from './src/workbuddy-login.js'
+import { claimWorkBuddyCheckin, fetchWorkBuddyCheckinStatus, fetchWorkBuddyCredits } from './src/workbuddy-billing.js'
+import { createWorkBuddyCheckin } from './src/workbuddy-checkin.js'
 import { createSubscriptions } from './src/subscriptions.js'
 import { createSubscriptionRuntime } from './src/subscription-completion.js'
 import { isSubscriptionEntry } from './src/subscription-adapter.js'
@@ -267,6 +271,116 @@ export function apply(ctx, config) {
       settings.flush()
     }
   }
+
+  // ── the WorkBuddy lanes' balance and daily check-in ──────────────────────────
+  // Two provider cards, one per build. Each loads an account of its own realm,
+  // and each keeps its own daily record: a China token cannot answer the
+  // international gateway, so one shared record would report the wrong day.
+  const workBuddyRealmOf = value => value === 'global' ? 'global' : 'cn'
+  const workBuddyAccount = async (realm = 'cn') => {
+    const loaded = await loadWorkBuddyCredential({ realm })
+    if (loaded.error !== undefined) throw new Error(loaded.error)
+    return loaded
+  }
+  // Accounts added in the browser live beside the check-in record. The desktop
+  // app's file stays readable: discovery merges both, and a token this lane
+  // refreshes is written back so the next start does not sign in again.
+  const readWorkBuddyAccounts = () => {
+    const rows = settings.get().workbuddyAccounts
+    return Array.isArray(rows) ? rows.filter(row => row !== null && typeof row === 'object') : []
+  }
+  const saveWorkBuddyAccount = credential => {
+    if (credential === null || typeof credential !== 'object' || typeof credential.id !== 'string') return
+    const rows = readWorkBuddyAccounts().filter(row => row.id !== credential.id)
+    rows.push({ ...credential, source: 'login', savedAt: Date.now() })
+    settings.update({ workbuddyAccounts: rows })
+    settings.flush()
+  }
+  setWorkBuddyAccountPool({ read: readWorkBuddyAccounts, save: saveWorkBuddyAccount })
+  const workBuddyAccountList = realm => readWorkBuddyAccounts()
+    .filter(row => (row.realm === 'global' ? 'global' : 'cn') === realm)
+    .map(row => ({
+      id: String(row.id),
+      label: typeof row.label === 'string' ? row.label : '',
+      realm: row.realm === 'global' ? 'global' : 'cn',
+    }))
+
+  // One flat record from the first build is the China build's record; the other
+  // build starts empty. Written once, so the shape does not stay ambiguous.
+  const storedCheckin = settings.get().workbuddyCheckin
+  if (storedCheckin !== null && typeof storedCheckin === 'object'
+    && storedCheckin.cn === undefined && storedCheckin.global === undefined && storedCheckin.enabled !== undefined) {
+    settings.update({ workbuddyCheckin: { cn: storedCheckin } })
+    settings.flush()
+  }
+  const readCheckinRecord = realm => {
+    const stored = settings.get().workbuddyCheckin
+    return stored !== null && typeof stored === 'object' ? stored[realm] : undefined
+  }
+  const writeCheckinRecord = (realm, doc) => {
+    const stored = settings.get().workbuddyCheckin
+    const next = stored !== null && typeof stored === 'object' ? { ...stored } : {}
+    next[realm] = doc
+    settings.update({ workbuddyCheckin: next })
+    settings.flush()
+  }
+  const createRealmCheckin = realm => createWorkBuddyCheckin({
+    read: () => readCheckinRecord(realm),
+    write: doc => writeCheckinRecord(realm, doc),
+    run: async () => {
+      const { credential } = await workBuddyAccount(realm)
+      const status = await fetchWorkBuddyCheckinStatus(credential)
+      if (status.active !== true) return { ok: true, text: '签到活动暂未开放', coversToday: false }
+      if (status.todayCheckedIn === true) return { ok: true, text: '今日已签到', coversToday: true }
+      const claimed = await claimWorkBuddyCheckin(credential)
+      if (claimed.inactive) return { ok: true, text: '签到活动暂未开放', coversToday: false }
+      if (claimed.already) return { ok: true, text: '今日已签到', coversToday: true }
+      return { ok: true, text: claimed.credit > 0 ? `已领取 ${claimed.credit} 积分` : '今日没有可领积分', coversToday: true }
+    },
+    warn: message => logger.warn?.(message),
+  })
+  const workBuddyCheckins = { cn: createRealmCheckin('cn'), global: createRealmCheckin('global') }
+
+  // A WorkBuddy channel row is only useful when an account of that realm
+  // exists, so it starts disabled and is enabled on a successful login (and
+  // disabled again when the last account of that realm is removed). Rows the
+  // user toggled by hand keep their value while an account is present.
+  const realmOfProviderId = id => (id === 'workbuddy-ai' ? 'global' : 'cn')
+  const hasWorkBuddyAccount = realm => readWorkBuddyAccounts()
+    .some(row => (row.realm === 'global' ? 'global' : 'cn') === realm)
+  const setWorkBuddyChannelEnabled = (realm, enabled, create = false) => {
+    const providerId = realm === 'global' ? 'workbuddy-ai' : 'workbuddy'
+    const section = settings.get().aggregate ?? {}
+    const providers = { ...(section.providers ?? {}) }
+    const previous = providers[providerId]
+    if (previous === undefined && !create) return
+    providers[providerId] = { ...(previous ?? { addedAt: Date.now() }), enabled: enabled === true }
+    settings.update({ aggregate: { ...section, providers } })
+    settings.flush()
+    syncAggregateCatalog()
+  }
+  const normalizeWorkBuddyProviderRows = () => {
+    const section = settings.get().aggregate ?? {}
+    const providers = section.providers !== null && typeof section.providers === 'object' ? section.providers : {}
+    const next = { ...providers }
+    let changed = false
+    for (const id of ['workbuddy', 'workbuddy-ai']) {
+      const realm = realmOfProviderId(id)
+      const present = hasWorkBuddyAccount(realm)
+      const previous = next[id]
+      if (previous === undefined) {
+        next[id] = { enabled: present, addedAt: Date.now() }
+        changed = true
+      } else if (!present && previous.enabled !== false) {
+        next[id] = { ...previous, enabled: false }
+        changed = true
+      }
+    }
+    if (!changed) return
+    settings.update({ aggregate: { ...section, providers: next } })
+    settings.flush()
+  }
+  normalizeWorkBuddyProviderRows()
 
   /** `managed` stands down everything that would rewrite the installed bytes. */
   const distribution = distributionOf(config, settings)
@@ -1315,6 +1429,113 @@ export function apply(ctx, config) {
     refreshCatalog, refreshAvailability, syncForward, syncRelay, syncEgress, clearLaneBreaker, laneGate,
     extensions, nativeCandidate: nativeCandidateReady,
     bunAvailable,
+    // The WorkBuddy lane's own billing surface: balance, today's check-in and
+    // the daily switch. Kept separate from the bundled channel pack, whose pool
+    // has never held this account (it is the desktop app's sign-in).
+    workbuddy: {
+      snapshot: async realmArg => {
+        const realm = workBuddyRealmOf(realmArg)
+        const checkin = workBuddyCheckins[realm]
+        const providerId = realm === 'global' ? 'workbuddy-ai' : 'workbuddy'
+        const aggregateSection = settings.get().aggregate ?? {}
+        const aggregateRows = aggregateSection.providers !== null && typeof aggregateSection.providers === 'object' ? aggregateSection.providers : {}
+        const snapshot = { ok: true, realm, account: '', channelEnabled: aggregateRows[providerId]?.enabled !== false, accounts: workBuddyAccountList(realm), credits: null, checkin: null, creditsError: '', checkinError: '', auto: checkin.state() }
+        let credential
+        try {
+          const loaded = await workBuddyAccount(realm)
+          credential = loaded.credential
+          snapshot.account = loaded.label ?? ''
+        } catch (error) {
+          snapshot.ok = false
+          snapshot.creditsError = snapshot.checkinError = String(error?.message ?? error)
+          return snapshot
+        }
+        try {
+          snapshot.credits = await fetchWorkBuddyCredits(credential)
+        } catch (error) {
+          snapshot.creditsError = String(error?.message ?? error)
+        }
+        try {
+          snapshot.checkin = await fetchWorkBuddyCheckinStatus(credential)
+        } catch (error) {
+          snapshot.checkinError = String(error?.message ?? error)
+        }
+        snapshot.auto = checkin.state()
+        return snapshot
+      },
+      claim: async realmArg => {
+        const realm = workBuddyRealmOf(realmArg)
+        const checkin = workBuddyCheckins[realm]
+        try {
+          const loaded = await workBuddyAccount(realm)
+          const status = await fetchWorkBuddyCheckinStatus(loaded.credential)
+          if (status.active !== true) {
+            return { ok: false, error: '签到活动暂未开放', checkin: status, auto: checkin.state() }
+          }
+          if (status.todayCheckedIn === true) {
+            checkin.noteClaimed('今日已签到')
+            return { ok: true, already: true, credit: 0, checkin: status, auto: checkin.state() }
+          }
+          const claimed = await claimWorkBuddyCheckin(loaded.credential)
+          checkin.noteClaimed(claimed.inactive
+            ? '签到活动暂未开放'
+            : claimed.already ? '今日已签到' : claimed.credit > 0 ? `已领取 ${claimed.credit} 积分` : '今日没有可领积分')
+          const fresh = claimed.credit > 0
+            ? await fetchWorkBuddyCheckinStatus(loaded.credential).catch(() => status)
+            : status
+          return {
+            ok: true, already: claimed.already, inactive: claimed.inactive,
+            credit: claimed.credit, checkin: fresh, auto: checkin.state(),
+          }
+        } catch (error) {
+          return { ok: false, error: String(error?.message ?? error), auto: checkin.state() }
+        }
+      },
+      // The channel's own switch, the same one the pack's channel cards carry:
+      // off takes this build's models out of the picker, and no request uses it.
+      setChannelEnabled: (realmArg, enabled) => {
+        const realm = workBuddyRealmOf(realmArg)
+        const providerId = realm === 'global' ? 'workbuddy-ai' : 'workbuddy'
+        const section = settings.get().aggregate ?? {}
+        const providers = { ...(section.providers ?? {}) }
+        const previous = providers[providerId] ?? { addedAt: Date.now() }
+        providers[providerId] = { ...previous, enabled: enabled === true }
+        settings.update({ aggregate: { ...section, providers } })
+        settings.flush()
+        syncAggregateCatalog()
+        return { ok: true, enabled: enabled === true }
+      },
+      setAuto: async (realmArg, enabled) => ({
+        ok: true,
+        auto: await workBuddyCheckins[workBuddyRealmOf(realmArg)].setEnabled(enabled === true),
+      }),
+      // The browser sign-in, in two calls: get a state and its page, then ask
+      // whether the page finished. A finished login is stored before it is
+      // reported, so a reload cannot lose an account the user just added.
+      loginStart: realm => startWorkBuddyLogin({ realm: realm === 'global' ? 'global' : 'cn' }),
+      loginPoll: async (state, realm) => {
+        const answer = await pollWorkBuddyLogin({ state, realm: realm === 'global' ? 'global' : 'cn' })
+        if (answer.done === true) {
+          saveWorkBuddyAccount(answer.credential)
+          setWorkBuddyChannelEnabled(workBuddyRealmOf(realm), true, true)
+          return { done: true, credential: answer.credential, accounts: workBuddyAccountList(workBuddyRealmOf(realm)) }
+        }
+        return { done: false }
+      },
+      remove: (id, realmArg) => {
+        const realm = workBuddyRealmOf(realmArg)
+        const current = readWorkBuddyAccounts()
+        const rows = current.filter(row => String(row.id) !== id)
+        if (rows.length !== current.length) {
+          settings.update({ workbuddyAccounts: rows })
+          settings.flush()
+          const removedRealm = workBuddyRealmOf(realm)
+          const remaining = rows.some(row => (row.realm === 'global' ? 'global' : 'cn') === removedRealm)
+          if (!remaining) setWorkBuddyChannelEnabled(removedRealm, false)
+        }
+        return { ok: true, removed: current.length - rows.length, accounts: workBuddyAccountList(workBuddyRealmOf(realm)) }
+      },
+    },
     onVisibilityChanged: emitTopology,
     pool: fetchPoolSnapshot,
     eacAuth,
@@ -1802,6 +2023,14 @@ export function apply(ctx, config) {
     })().catch(error => logger.warn?.(`our-free-model: startup refresh failed (${error?.message ?? error})`))
   }, 'our-free-model: boot refresh')
 
+  // The WorkBuddy daily check-in. It starts its own timer chain (boot delay
+  // plus a date tick) and owns its record; nothing here waits on it, and a
+  // missing account is a recorded result, not a thrown boot failure.
+  ctx.effect(() => {
+    for (const checkin of Object.values(workBuddyCheckins)) checkin.start()
+    return () => { for (const checkin of Object.values(workBuddyCheckins)) checkin.stop() }
+  }, 'our-free-model: workbuddy check-in')
+
   // Feed poll: shortly after boot, then on the configured period. Concurrency
   // with a manual refresh is harmless — polls share one in-flight request.
   // A managed install polls nothing: the pack speaks for the plugin.
@@ -2142,6 +2371,67 @@ export function createApiRoutes(deps) {
       }
       if (method === 'GET' && routePath === '/summary') {
         return send(200, buildSummary(deps))
+      }
+      // WorkBuddy's balance and daily check-in. A failed read is reported in the
+      // body (`creditsError` / `checkinError`) rather than as an HTTP failure:
+      // the card still has the other half and the account label to show.
+      if (routePath === '/workbuddy/credits' && method === 'GET') {
+        if (!deps.workbuddy) return send(503, { error: 'WorkBuddy support is unavailable' })
+        return send(200, await deps.workbuddy.snapshot(url.searchParams.get('realm') ?? undefined))
+      }
+      // The browser sign-in that adds an account: start returns the page the
+      // client opens, poll answers once per client tick until the page finishes.
+      if (routePath === '/workbuddy/channel' && method === 'POST') {
+        if (!deps.workbuddy) return send(503, { error: 'WorkBuddy support is unavailable' })
+        const body = await readJson(req)
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+          throw httpError(400, 'the request body must be a JSON object')
+        }
+        return send(200, await deps.workbuddy.setChannelEnabled(body.realm, body.enabled === true))
+      }
+      if (routePath === '/workbuddy/login/start' && method === 'POST') {
+        if (!deps.workbuddy) return send(503, { error: 'WorkBuddy support is unavailable' })
+        const body = await readJson(req)
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+          throw httpError(400, 'the request body must be a JSON object')
+        }
+        return send(200, await deps.workbuddy.loginStart(body.realm))
+      }
+      if (routePath === '/workbuddy/login/poll' && method === 'POST') {
+        if (!deps.workbuddy) return send(503, { error: 'WorkBuddy support is unavailable' })
+        const body = await readJson(req)
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+          throw httpError(400, 'the request body must be a JSON object')
+        }
+        if (typeof body.state !== 'string' || body.state === '') throw httpError(400, 'state is required')
+        const answer = await deps.workbuddy.loginPoll(body.state, body.realm)
+        if (answer.done !== true) return send(200, { done: false })
+        return send(200, {
+          done: true,
+          account: { id: answer.credential.id, label: answer.credential.label },
+          accounts: answer.accounts,
+        })
+      }
+      if (routePath === '/workbuddy/account/remove' && method === 'POST') {
+        if (!deps.workbuddy) return send(503, { error: 'WorkBuddy support is unavailable' })
+        const body = await readJson(req)
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+          throw httpError(400, 'the request body must be a JSON object')
+        }
+        return send(200, deps.workbuddy.remove(typeof body.id === 'string' ? body.id : '', body.realm))
+      }
+      if (routePath === '/workbuddy/checkin' && method === 'POST') {
+        if (!deps.workbuddy) return send(503, { error: 'WorkBuddy support is unavailable' })
+        const body = await readJson(req)
+        return send(200, await deps.workbuddy.claim(body !== null && typeof body === 'object' ? body.realm : undefined))
+      }
+      if (routePath === '/workbuddy/checkin/auto' && method === 'POST') {
+        if (!deps.workbuddy) return send(503, { error: 'WorkBuddy support is unavailable' })
+        const body = await readJson(req)
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+          throw httpError(400, 'the request body must be a JSON object')
+        }
+        return send(200, await deps.workbuddy.setAuto(body.realm, body.enabled === true))
       }
       if (method === 'GET' && routePath === '/stats') {
         return send(200, buildStats(deps.stats.get(), deps.catalog()))
