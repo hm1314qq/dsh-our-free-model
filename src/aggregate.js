@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Outbound wire for the aggregate lane: the user's own keys at third-party
  * providers.
  *
@@ -503,7 +503,7 @@ function decodeEscapedForScan(text) {
 
 /** Redact decoded JSON string tokens with one forward scan. Unlike a regex,
  * this remains linear on malformed strings; non-string tokens stay untouched. */
-function redactJsonText(value, apiKey) {
+export function redactJsonText(value, apiKey) {
   const key = text(apiKey)
   const source = String(value ?? '')
   if (key === '') return source
@@ -651,7 +651,7 @@ function requireVerifiedModel(providerId, modelId) {
 }
 
 /** Bound both successful and failed bodies, including chunked/decompressed responses. */
-async function readAggregateJson(response) {
+export async function readAggregateJson(response) {
   const tooLarge = () => new UpstreamError('aggregate JSON response exceeded the size limit', CODE.server, { status: 502 })
   if (Number(response.headers.get('content-length')) > AGGREGATE_JSON_MAX_BYTES) {
     await response.body?.cancel().catch(() => {})

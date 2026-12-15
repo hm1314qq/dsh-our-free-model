@@ -15,6 +15,7 @@ import { verifyChannelCreditsRpc } from './channel-credits-rpc-test.mjs'
 import { verifyChannelImagePricing } from './channel-image-pricing-test.mjs'
 import { verifyTraeMaxContextRpc } from './trae-max-context-rpc-test.mjs'
 import { verifyTraeAccountRateLimits, verifyTraeRateLimitCooldowns } from './trae-rate-limit-test.mjs'
+import { verifyTraeBillingAdapter } from './trae-billing-adapter-test.mjs'
 import { verifyRaccoonRestriction } from './raccoon-restriction-test.mjs'
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ofm-channel-pack-'))
@@ -71,6 +72,7 @@ const hooks = registerHooks({
 process.env.DSH_CHANNEL_PACK_STATE_DIR = scratch
 process.env.DSH_HOME = scratch
 process.env.DSH_OPENAI_GATEWAY_ENABLED = '0'
+process.env.QODER_UMID_CACHE_PATH = path.join(scratch, 'missing-umid.json')
 process.env.QODER_MACHINE_TOKEN_PATH = path.join(scratch, 'machine-token.json')
 process.env.QODER_RUNTIME_INFO = path.join(scratch, 'missing-runtime-info.exe')
 if (process.argv.includes('--trae-identity-child')) {
@@ -165,6 +167,7 @@ try {
     const { TraeAdapter } = await import('../vendor/channel-pack/src/trae-adapter.ts')
     await verifyTraeChatDeviceId()
     await verifyTraeRateLimitCooldowns(TraeAdapter)
+    await verifyTraeBillingAdapter(TraeAdapter)
     await verifyTraeAccountRateLimits({ ctx, adapter: adapters.get('trae'), creds, outletState })
   } else {
   assert.equal(services.lobsteraiAuth, otherLobsteraiAuth, 'OFM never replaces the other plugin\'s bare LobsterAI service')
@@ -247,6 +250,7 @@ try {
     await verifyRaccoonRestriction()
     const { TraeAdapter } = await import('../vendor/channel-pack/src/trae-adapter.ts')
     await verifyTraeRateLimitCooldowns(TraeAdapter)
+    await verifyTraeBillingAdapter(TraeAdapter)
     const { verifyGeminiManualRpc } = await import('./gemini-manual-rpc-test.mjs')
     await verifyGeminiManualRpc(call)
     const { verifyChannelCompatibility } = await import('./channel-compatibility-test.mjs')

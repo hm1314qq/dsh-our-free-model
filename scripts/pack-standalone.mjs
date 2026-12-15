@@ -25,6 +25,7 @@ const sourceFiles = [
   'packages/standalone/service.mjs',
   'packages/standalone/management.mjs',
   'packages/standalone/desktop-update.mjs',
+  'packages/standalone/release-notes.mjs',
   'packages/standalone/login-terminal.mjs',
   'packages/standalone/open-external.mjs',
   'packages/standalone/eac.mjs',
@@ -40,9 +41,9 @@ const sourceFiles = [
   'packages/standalone/web/index.html',
   'packages/standalone/web/assets.json',
   ...['adapter', 'aggregate', 'anthropic', 'audio-http', 'catalog', 'channel', 'combos', 'disclaimer', 'eac', 'eac-login', 'eac-user', 'effort',
-    'egress', 'engine-payload', 'forward', 'gemini', 'http', 'kilo', 'local-models', 'local-optimize',
+    'egress', 'embeddings-forward', 'engine-payload', 'forward', 'gemini', 'http', 'kilo', 'local-models', 'local-optimize',
     'loopback-fetch', 'magpie-engine', 'magpie-models', 'magpie-policy', 'messages', 'model-test', 'multimodal', 'open-external', 'probe', 'recovery',
-    'store', 'stream', 'subscriptions', 'subscription-completion', 'subscription-adapter', 'token-saver', 'trust', 'upstream', 'vault', 'vault-data', 'vault-anchor', 'workbuddy', 'workbuddy-at-rest', 'workbuddy-billing', 'workbuddy-checkin', 'workbuddy-login']
+    'response-body', 'store', 'stream', 'subscriptions', 'subscription-completion', 'subscription-adapter', 'token-saver', 'trust', 'upstream', 'vault', 'vault-data', 'vault-anchor', 'workbuddy', 'workbuddy-at-rest', 'workbuddy-billing', 'workbuddy-checkin', 'workbuddy-login']
     .map(name => `src/${name}.js`),
   ...['completion', 'runtime', 'stats'].map(name => `src/core/${name}.js`),
   'src/core.js',
@@ -61,6 +62,7 @@ const sourceFiles = [
   'src/canonical-json.js',
   'src/registry-locators.js',
   'src/plugin-platform/production-config.mjs',
+  'src/plugin-platform/windows-powershell.mjs',
   'src/plugin-platform/sources/security.mjs',
   ...['index', 'vault', 'security', 'errors'].map(name => `src/plugin-platform/auth/${name}.mjs`),
   // Local Hub consumes the existing raw helper authority, not another bundled
@@ -86,6 +88,8 @@ const sourceFiles = [
   'src/semver.js',
   'src/providers/index.js',
   'src/providers/registry.json',
+  // embeddings-forward reads this file at runtime, outside the module import graph.
+  'src/providers/nvidia-capabilities.json',
   'src/route/classify.js',
   ...['index', 'inject', 'prompts'].map(name => `src/token-saver/${name}.js`),
   ...['index', 'constants', 'autodetect', 'applyFilter', 'hitLine', 'registry']

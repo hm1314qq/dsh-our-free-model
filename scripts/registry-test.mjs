@@ -69,7 +69,7 @@ check('registry.json parses from disk and matches the loader', () => {
   assert.deepEqual(parsed, PROVIDERS)
 })
 
-check(`the catalog carries exactly ${EXPECTED_PROVIDERS} providers`, () => {
+check(`the catalog carries exactly ${EXPECTED_PROVIDERS} providers and ${EXPECTED_MODELS} model rows`, () => {
   assert.equal(PROVIDERS.length, EXPECTED_PROVIDERS)
   assert.deepEqual(byCategory, EXPECTED_BY_CATEGORY)
   assert.equal(allModels.length, EXPECTED_MODELS)
@@ -295,8 +295,8 @@ check('the unapproved 0d relay is not directly configurable in OurFreeModel', ()
 })
 
 check('modelsEndpoint returns a declared listing URL or null', () => {
-  // nvidia_nim declares no `modelsUrl` in the v3.1.0 registry (its listing is
-  // not advertised as a plain /models endpoint), so the lookup answers null.
+  // NVIDIA's public listing includes unverified models. Keep discovery off
+  // for this provider and use the verified static catalog from #1238.
   assert.equal(modelsEndpoint('nvidia_nim'), null)
   assert.equal(modelsEndpoint('groq'), 'https://api.groq.com/openai/v1/models')
   assert.equal(modelsEndpoint('anthropic'), null)
