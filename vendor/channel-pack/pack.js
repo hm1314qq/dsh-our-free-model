@@ -35500,6 +35500,7 @@ async function* recordThroughStream(openStream, meta) {
   let failure;
   try {
     for await (const chunk of openStream()) {
+      let forwarded = chunk;
       if (ttftMs === 0) ttftMs = Date.now() - meta.startedAt;
       if (typeof chunk === "object" && chunk !== null && chunk.type === "usage") {
         const usage = chunk.usage;
@@ -35511,9 +35512,13 @@ async function* recordThroughStream(openStream, meta) {
           if (Number(usage.cacheWriteTokens) > 0) cacheWriteTokens = Number(usage.cacheWriteTokens);
           if (Number(usage.reasoningTokens) > 0) reasoningTokens = Number(usage.reasoningTokens);
           if (accountId === "") accountId = peekLedgerAccount(meta.provider);
+          if (usage.totalTokens === void 0) {
+            const totalTokens = [usage.inputTokens, usage.outputTokens, usage.cacheReadTokens, usage.cacheWriteTokens].reduce((sum, value) => sum + (typeof value === "number" && Number.isFinite(value) ? value : 0), 0);
+            forwarded = { ...chunk, usage: { ...usage, totalTokens } };
+          }
         }
       }
-      yield chunk;
+      yield forwarded;
     }
   } catch (error) {
     failure = error instanceof Error ? error.message : String(error);

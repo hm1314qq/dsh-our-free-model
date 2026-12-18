@@ -281,6 +281,7 @@ export async function* recordThroughStream(
   let failure: string | undefined
   try {
     for await (const chunk of openStream()) {
+      let forwarded = chunk
       // 首块计时：任何 chunk（思考/正文/工具调用都算「模型开始说话」）。
       // ⚠️ 必须在具体类型判断**之前**：漏块会让「只有思考增量的慢启动」被记成 0。
       if (ttftMs === 0) ttftMs = Date.now() - meta.startedAt
@@ -298,9 +299,17 @@ export async function* recordThroughStream(
           if (Number(usage.cacheWriteTokens) > 0) cacheWriteTokens = Number(usage.cacheWriteTokens)
           if (Number(usage.reasoningTokens) > 0) reasoningTokens = Number(usage.reasoningTokens)
           if (accountId === '') accountId = peekLedgerAccount(meta.provider)
+          // DSH 的每轮用量校验在 `totalTokens` 缺失时要求 cacheRead/cacheWrite 同时存在，
+          // 否则整个 sample 被判无效（消息尾部的用量面板不会渲染）。按分项补总数，
+          // 不覆盖适配器已经给出的 `totalTokens`。
+          if (usage.totalTokens === undefined) {
+            const totalTokens = [usage.inputTokens, usage.outputTokens, usage.cacheReadTokens, usage.cacheWriteTokens]
+              .reduce<number>((sum, value) => sum + (typeof value === 'number' && Number.isFinite(value) ? value : 0), 0)
+            forwarded = { ...(chunk as object), usage: { ...usage, totalTokens } }
+          }
         }
       }
-      yield chunk
+      yield forwarded
     }
   } catch (error) {
     failure = error instanceof Error ? error.message : String(error)

@@ -38,4 +38,5 @@
 | [实现结构与内核细节](architecture.md) | 模块划分、架构决定、思考强度实测依据、恢复机制 |
 | [免费车道请求适配](opencode-assets.md) | 请求资产的生成来源与版本 |
 | [供应商兼容限制](provider-compatibility.md) | 聚合渠道中保留历史 ID 的条目与原因 |
+| [浏览器登录 + 签到渠道接入方案](channel-onboarding-browser-checkin.md) | 新渠道分层文件、登录形态、RPC/客户端接线、签到语义、测试与常见缺陷 |
 | [签名网关部署](../worker/README.md) | Cloudflare Worker 网关的部署与密钥轮换 |

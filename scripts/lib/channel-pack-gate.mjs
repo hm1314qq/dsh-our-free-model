@@ -34,6 +34,9 @@ export const PACK_MARKERS = [
   'probeBrowserVersion',
   'launcherExited',
   'browserCdp?.send',
+  // Qoder 等通道只报 cacheRead、不报 totalTokens；DSH 的用量校验会把整条 sample
+  // 判无效（缓存命中率与用量面板都不渲染）。兼容层按分项补总数（2026-12-13）。
+  'usage: { ...usage, totalTokens }',
 ]
 
 /** Occurrences of every marker in `text`. */
