@@ -1,3 +1,5 @@
+import { cooldownMs } from '../../../src/account-health.js'
+import { dispatchAttempt, noteKind } from './account-health.js'
 import { randomUUID } from 'node:crypto'
 import { withQueueAccountRotation } from './queue-rotation.js'
 import { discardResponseBody } from '../../../src/response-body.js'
@@ -161,26 +163,20 @@ function resolveChunkTimeoutMs(): number {
   return Number.parseInt(process.env.DSH_TRAE_SSE_CHUNK_TIMEOUT_MS ?? '', 10) || 120_000
 }
 
-/** 配额耗尽和其他既有标记的本地冷却（1 小时）。 */
-const TRAE_RATE_LIMIT_FALLBACK_MS = 3_600_000
-/** 软限流缺少有效 Retry-After 时沿用 RACCOON 的 60 秒兜底。 */
-const TRAE_SOFT_RATE_FALLBACK_MS = 60_000
-
 /** 单次请求最多换几个账号（含首次），防雪崩。 */
 const TRAE_MAX_ROTATE = 3
 
 function traeRateLimitResetAtMs(kind: TraeErrorKind, headers: Response['headers']): number {
   const now = Date.now()
-  if (kind !== 'soft-rate') return now + TRAE_RATE_LIMIT_FALLBACK_MS
-  const retryAfter = retryAfterMsFromResponse(headers, now)
-  if (retryAfter !== undefined && Number.isSafeInteger(now + retryAfter)) return now + retryAfter
-  return now + TRAE_SOFT_RATE_FALLBACK_MS
+  // Keep the long quota/removed-model hold and short 4011 rotation policy.
+  if (kind !== 'soft-rate' && kind !== 'identity') return now + cooldownMs('trae', 'quota')
+  return now + cooldownMs('trae', kind === 'identity' ? 'identity' : 'rate_limit', retryAfterMsFromResponse(headers, now))
 }
 
 /** 标记首个输出前的 SSE 额度/限流错误，供外层判断能否换号重发。 */
 class TraeRotatableStreamError extends LlmError {
-  constructor(message: string, readonly kind: 'quota-exceeded' | 'soft-rate') {
-    super(message, kind === 'soft-rate' ? 'RATE_LIMIT' : 'QUOTA_EXCEEDED')
+  constructor(message: string, readonly kind: 'quota-exceeded' | 'identity') {
+    super(message, kind === 'identity' ? 'RATE_LIMIT' : 'QUOTA_EXCEEDED')
   }
 }
 
@@ -191,7 +187,7 @@ class TraeRotatableStreamError extends LlmError {
  * 而逐渐分叉 —— 这正是本次缺陷的成因（流内分支当年自己写了一套「一律
  * 不可重试」的判据）。
  *
- * `soft-rate`(4011/429) / `quota-exceeded`(4008) 换号；
+ * `identity`(4011) / `soft-rate`(429) / `quota-exceeded`(4008) 换号；
  * `1005`（套餐不含）和 `4001`（模型不可调用）换号无意义
  * —— 换账号也是同一个模型被拒，故**不换号**，直接如实报错。
  */
@@ -667,20 +663,18 @@ interface TraeBillingContext {
 }
 
 /**
- * `raw` 是否为**完整的 JSON 对象**文本。
- *
- * 仅供 EOF 尾帧校验：EOF 补出的空行会让最后一条没有真实分隔符的事件进入
- * 解析器，而 `parseTraeSSELine` 对空 data / 截断 JSON 仍返回事件名。若尾帧
- * 是 `done`，必须确认 data 完整，否则不能把连接判为正常结束。
+ * Parse a complete JSON object for terminal-frame validation. The generic SSE
+ * parser can return just the event name for both absent and malformed data.
  */
-function isCompleteJsonObject(raw: string): boolean {
-  const trimmed = raw.trim()
-  if (trimmed.length === 0) return false
+function parseCompleteJsonObject(raw: string): Record<string, unknown> | undefined {
+  if (raw.trim().length === 0) return undefined
   try {
-    const parsed: unknown = JSON.parse(trimmed)
+    const parsed: unknown = JSON.parse(raw)
     return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : undefined
   } catch {
-    return false
+    return undefined
   }
 }
 
@@ -1041,7 +1035,10 @@ export class TraeAdapter extends LlmAdapter {
     let credential = await this.options.resolveCredential(options.model)
     if (credential === undefined || isTraeExpired(credential)) {
       try {
-        await this.options.refresh()
+        const expiredAccountId = credential && this.options.accountPool
+          ? await this.options.accountPool.findAccountIdByCredential(this.product.id, credential.access_token).catch(() => '')
+          : ''
+        await this.options.refresh(expiredAccountId || undefined)
       } catch (error) {
         if (credential === undefined && !options.signal?.aborted) {
           this.options.throwIfAllAccountsRateLimited?.(options.model)
@@ -1203,21 +1200,30 @@ export class TraeAdapter extends LlmAdapter {
 
     // 4. 发送请求（401/403 时刷新一次凭据后重试）
     let response = await this.send(credential, body, options)
-    if (!response.ok && (response.status === 401 || response.status === 403)) {
-      discardResponseBody(response)
-      await this.options.refresh(undefined, 'auth')
+    let firstErrorText: string | undefined
+    if (!response.ok && response.status === 403) firstErrorText = await response.text().catch(() => '')
+    const firstKind = firstErrorText === undefined ? undefined : classifyTraeError(response.status, firstErrorText)
+    if (!response.ok && (response.status === 401 || (response.status === 403
+      && firstKind !== 'hard-plan' && firstKind !== 'quota-exceeded' && firstKind !== 'identity'))) {
+      if (firstErrorText === undefined) discardResponseBody(response)
+      firstErrorText = undefined
+      await this.options.refresh(currentAccountId || undefined, 'auth')
       // 与主路径一致：按本模型选号（跳过正在限流的账号）。
       const refreshed = await this.options.resolveCredential(options.model)
       if (refreshed === undefined || refreshed.access_token.length === 0) {
         throw new LlmError('trae: credential expired and refresh failed', 'AUTH', { status: response.status })
       }
       credential = refreshed
+      if (this.options.accountPool !== undefined) {
+        currentAccountId = await this.options.accountPool.findAccountIdByCredential(this.product.id, credential.access_token).catch(() => '')
+      }
       response = await this.send(credential, body, options)
     }
     if (!response.ok) {
-      let errorText = await response.text().catch(() => '')
+      let errorText = firstErrorText ?? await response.text().catch(() => '')
       let lastStatus = response.status
       let lastKind = classifyTraeError(response.status, errorText)
+      noteKind(lastKind)
 
       if (this.options.accountPool && shouldRotateTraeAccount(lastKind)) {
         const tried = new Set<string>()
@@ -1247,6 +1253,7 @@ export class TraeAdapter extends LlmAdapter {
           errorText = await response.text().catch(() => '')
           lastStatus = response.status
           lastKind = classifyTraeError(response.status, errorText)
+          noteKind(lastKind)
           if (!shouldRotateTraeAccount(lastKind)) break
         }
         throw new LlmError(
@@ -1288,6 +1295,7 @@ export class TraeAdapter extends LlmAdapter {
       } catch (error) {
         // ② 流内可换号错误 → 标记当前账号 + 取下一个账号重发。
         if (error instanceof TraeRotatableStreamError) {
+          noteKind(error.kind)
           // 无账号池、或换号预算用尽 → 直接报告上游额度或限流错误。
           if (this.options.accountPool === undefined || rotateBudget <= 0) {
             throw error
@@ -1325,6 +1333,7 @@ export class TraeAdapter extends LlmAdapter {
           if (!response.ok) {
             const text = await response.text().catch(() => '')
             const kind = classifyTraeError(response.status, text)
+            noteKind(kind)
             if (!shouldRotateTraeAccount(kind)) {
               throw new LlmError(`trae: ${errorDetail(text)}`, httpErrorCode(response.status), { status: response.status })
             }
@@ -1338,6 +1347,7 @@ export class TraeAdapter extends LlmAdapter {
         const empty = error instanceof LlmError
           && error.message.includes('upstream returned no events')
         if (!empty || attempt >= 1) throw error
+        noteKind('server')
         if (options.signal?.aborted) throw error
         response = await this.send(credential, body, options)
         if (!response.ok) {
@@ -1359,12 +1369,12 @@ export class TraeAdapter extends LlmAdapter {
       traeSOLOHeaders(credential, this.product, true, this.machineIdGeneration()),
     )
     try {
-      return await this.fetchImpl(`${this.product.agentHost}/api/agent/v3/llm_utils_chat`, {
+      return await dispatchAttempt(() => this.fetchImpl(`${this.product.agentHost}/api/agent/v3/llm_utils_chat`, {
         method: 'POST',
         headers,
         body,
         signal: options.signal,
-      }).then(checkQueuedResponse)
+      })).then(checkQueuedResponse)
     } catch (error) {
       if (options.signal?.aborted) throw error
       if (isTransportError(error)) {
@@ -1461,6 +1471,7 @@ export class TraeAdapter extends LlmAdapter {
     const toolIds = new Map<number, string>()
     let buffer = ''
     let streamEnded = false
+    let explicitlyEndedWithoutReason = false
     /**
      * 连接是否在上游**没有**发送 `event:done` 的情况下自然结束（EOF）。
      *
@@ -1551,7 +1562,9 @@ export class TraeAdapter extends LlmAdapter {
                * TypeError，后置校验根本来不及执行。无效尾帧按「未完成」跳过，
                * 由收尾逻辑决定 max-tokens / EMPTY_RESPONSE。
                */
-              if (isEofTail && rawEvent.trim() === 'done' && !isCompleteJsonObject(rawData)) {
+              const isDone = rawEvent.trim() === 'done'
+              const doneData = isDone ? parseCompleteJsonObject(rawData) : undefined
+              if (isEofTail && isDone && doneData === undefined) {
                 // 事件帧本身证明上游已开工；但绝不能因此允许重放请求。
                 sawAnyUpstreamEvent = true
                 continue
@@ -1710,6 +1723,12 @@ export class TraeAdapter extends LlmAdapter {
                   if (ev.finishReason !== undefined) {
                     finishReason = ev.finishReason as 'stop' | 'tool_calls' | 'length'
                   }
+                  // A framed bare done or a complete done object without the
+                  // reason field suffices for the scoped #1309 diagnostic.
+                  // The generic parser also accepts bad data as a bare event;
+                  // that does not prove an intentional reason-less terminal.
+                  explicitlyEndedWithoutReason = (doneData === undefined && rawData.trim() === '')
+                    || (doneData !== undefined && !Object.hasOwn(doneData, 'finish_reason'))
                   streamEnded = true
                   break
                 case 'error': {
@@ -1732,7 +1751,7 @@ export class TraeAdapter extends LlmAdapter {
                     const message = traeStreamErrorMessage(ev.errorCode, ev.errorMessage, options.model)
                     const embeddedStatus = traeEmbeddedClientStatus(ev.errorMessage)
                     if (embeddedStatus === undefined && isRotatableStreamError(ev.errorCode) && !gotAnyContent) {
-                      throw new TraeRotatableStreamError(message, ev.errorCode === 4008 ? 'quota-exceeded' : 'soft-rate')
+                      throw new TraeRotatableStreamError(message, ev.errorCode === 4008 ? 'quota-exceeded' : 'identity')
                     }
                     // 4001（模型不可调用）不换号：换账号也是同一模型被拒。
                     throw new LlmError(
@@ -1992,6 +2011,19 @@ export class TraeAdapter extends LlmAdapter {
     // `stop` 收场 —— 那是 DSH `EMPTY_RESPONSE` 契约明令禁止的静默结束。
     // ⚠️ 传入的是**上面已算好的** `reason`（含 loopDetected / length /
     // 无名 tool-call 等全部既存判据）；helper 只在 `kind === 'stop'` 时改写。
+    // #1309: 1214 can finish normally on the wire after emitting only reasoning.
+    // Keep the reasoning and usage above, but don't call it an answer or infer a token cap.
+    // EMPTY_RESPONSE would make the host's default policy replay an already-consumed turn.
+    if (options.model === 'deepseek-v4.1-flash-1214'
+      && (finishReason === 'stop' || (finishReason === undefined && explicitlyEndedWithoutReason))
+      && reason.kind === 'stop' && blockCount > 0 && !emittedProse && toolOrder.length === 0) {
+      options.signal?.throwIfAborted()
+      yield { type: 'finish', reason: { kind: 'error', failure: {
+        code: 'TRAE_REASONING_ONLY',
+        message: 'TRAE 已结束回复，但只返回了思考内容，没有正文或工具调用。',
+      } } }
+      return
+    }
     yield { type: 'finish', reason: resolveEmptyResponseReason(reason, blockCount) }
   }
 }
